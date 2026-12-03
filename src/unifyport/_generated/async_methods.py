@@ -164,6 +164,7 @@ class AsyncDeviceMethodsMixin:
         *,
         account_id: str,
         x_request_id: str | None = None,
+        body: _models.CreateAccountAuthSessionRequestBody | None = None,
         options: RequestOptions | Mapping[str, Any] | None = None,
     ) -> ApiResult[_models.CreateAccountAuthSessionResponse]:
         """创建 Provider 授权会话"""
@@ -178,7 +179,7 @@ class AsyncDeviceMethodsMixin:
             "createAccountAuthSession",
             path_params={"account_id": account_id},
             query=query_params,
-            body=None,
+            body=body,
             headers=header_params,
             options=options,
         )
@@ -353,6 +354,31 @@ class AsyncDeviceMethodsMixin:
             path_params={"account_id": account_id},
             query=query_params,
             body=None,
+            headers=header_params,
+            options=options,
+        )
+
+    async def delete_conversation(
+        self,
+        *,
+        account_id: str,
+        body: _models.DeleteConversationRequestBody,
+        x_request_id: str | None = None,
+        options: RequestOptions | Mapping[str, Any] | None = None,
+    ) -> ApiResult[_models.DeleteConversationResponse]:
+        """删除会话"""
+        query_params = None
+        request_headers = {
+            "X-Request-Id": x_request_id,
+        }
+        header_params = {
+            name: value for name, value in request_headers.items() if value is not None
+        } or None
+        return await self._execute_operation(
+            "deleteConversation",
+            path_params={"account_id": account_id},
+            query=query_params,
+            body=body,
             headers=header_params,
             options=options,
         )
@@ -1862,6 +1888,31 @@ class AsyncDeviceMethodsMixin:
         } or None
         return await self._execute_operation(
             "updateAccount",
+            path_params={"account_id": account_id},
+            query=query_params,
+            body=body,
+            headers=header_params,
+            options=options,
+        )
+
+    async def update_account_profile(
+        self,
+        *,
+        account_id: str,
+        body: _models.UpdateAccountProfileRequestBody,
+        x_request_id: str | None = None,
+        options: RequestOptions | Mapping[str, Any] | None = None,
+    ) -> ApiResult[_models.UpdateAccountProfileResponse]:
+        """修改渠道账号本人资料"""
+        query_params = None
+        request_headers = {
+            "X-Request-Id": x_request_id,
+        }
+        header_params = {
+            name: value for name, value in request_headers.items() if value is not None
+        } or None
+        return await self._execute_operation(
+            "updateAccountProfile",
             path_params={"account_id": account_id},
             query=query_params,
             body=body,

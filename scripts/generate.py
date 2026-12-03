@@ -28,8 +28,8 @@ CHINESE_REFERENCE_DIR = ROOT / "docs/zh-CN/api-reference"
 HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 EXPECTED_POLICY_COUNTS = {
     "retryable": 19,
-    "destructive": 8,
-    "secretInput": 9,
+    "destructive": 9,
+    "secretInput": 10,
     "secretOutput": 16,
     "mcpEligible": 4,
     "pythonMcpExposed": 0,
@@ -339,7 +339,7 @@ def _validate_policy(operations: list[Operation], policy: JsonObject) -> None:
         "pythonMcpExposed": 0,
     }
     if counts != EXPECTED_POLICY_COUNTS:
-        raise ValueError(f"operation policy counts differ from Node v0.4.0: {counts!r}")
+        raise ValueError(f"operation policy counts differ from Node v0.6.0: {counts!r}")
 
 
 def _schema_type(
@@ -370,12 +370,16 @@ def _schema_type(
     if ref_name is not None:
         reference = f"{model_prefix}{ref_name}"
         return _python_literal(reference) if quote_refs else reference
+    # 数组不能作为 Literal 参数；JSON 解码后的列表保留元素字面量，长度由契约约束。
+    if "const" in schema:
+        const = schema["const"]
+        if isinstance(const, list):
+            item_types = list(dict.fromkeys(_python_literal(item) for item in const))
+            return f"list[Literal[{', '.join(item_types)}]]" if item_types else "list[Never]"
+        return f"Literal[{_python_literal(const)}]"
     enum = schema.get("enum")
     if isinstance(enum, list) and enum:
         return f"Literal[{', '.join(_python_literal(value) for value in enum)}]"
-    const = schema.get("const")
-    if "const" in schema:
-        return f"Literal[{_python_literal(const)}]"
     schema_type = schema.get("type")
     if isinstance(schema_type, list):
         return " | ".join(
@@ -540,7 +544,13 @@ def _generate_models(schemas: JsonObject, operations: list[Operation]) -> str:
     ]
     dependencies: dict[str, dict[str, tuple[str, ...]]] = {}
     aliases: list[tuple[str, str]] = []
-    definitions = structural_schemas(schemas)
+    # 内联请求也要经过嵌套 TypedDict 生成，否则新增参数或必填的末条消息字段只会显示成通用字典。
+    inline_bodies = {
+        f"{_operation_model_prefix(operation)}RequestBody": operation.request_body
+        for operation in operations
+        if operation.request_body and operation.request_body.get("properties")
+    }
+    definitions = structural_schemas({**schemas, **inline_bodies})
     for name in sorted(definitions):
         schema = _object(definitions[name], f"schema {name}")
         ref_name = _ref_name(schema)
@@ -603,15 +613,12 @@ def _generate_models(schemas: JsonObject, operations: list[Operation]) -> str:
         operation_model_names.extend([path_name, query_name, body_name, response_name])
         lines.extend(_typed_dict_definition(path_name, operation.path_params))
         lines.extend(_typed_dict_definition(query_name, operation.query_params))
+        if body_name not in inline_bodies:
+            lines.extend(
+                [f"{body_name}: TypeAlias = {_schema_type(operation.request_body)}", "", ""]
+            )
         lines.extend(
-            [
-                f"{body_name}: TypeAlias = {_schema_type(operation.request_body)}",
-                "",
-                "",
-                f"{response_name}: TypeAlias = {_response_type(operation.response_schema)}",
-                "",
-                "",
-            ]
+            [f"{response_name}: TypeAlias = {_response_type(operation.response_schema)}", "", ""]
         )
 
     schema_names = tuple(sorted(schemas))

@@ -70,10 +70,10 @@ def test_generated_artifacts_are_deterministic() -> None:
 
 
 def test_generated_operation_and_schema_coverage_is_complete() -> None:
-    assert len(NODE_OPERATION_IDS) == 78
-    assert len(OPERATIONS) == 78
-    assert len(PYTHON_METHODS) == 78
-    assert len(SCHEMA_NAMES) == 225
+    assert len(NODE_OPERATION_IDS) == 80
+    assert len(OPERATIONS) == 80
+    assert len(PYTHON_METHODS) == 80
+    assert len(SCHEMA_NAMES) == 245
     assert tuple(OPERATIONS) == NODE_OPERATION_IDS
     assert set(PYTHON_METHODS.values()) == set(NODE_OPERATION_IDS)
 
@@ -108,12 +108,12 @@ def test_every_public_operation_annotation_is_runtime_resolvable() -> None:
 
 def test_generated_manifest_preserves_node_and_python_method_mapping() -> None:
     manifest = json.loads((ROOT / "parity/manifest.gen.json").read_text(encoding="utf-8"))
-    assert manifest["operationCount"] == 78
-    assert manifest["schemaCount"] == 225
+    assert manifest["operationCount"] == 80
+    assert manifest["schemaCount"] == 245
     assert manifest["policyCounts"] == {
         "retryable": 19,
-        "destructive": 8,
-        "secretInput": 9,
+        "destructive": 9,
+        "secretInput": 10,
         "secretOutput": 16,
         "mcpEligible": 4,
         "pythonMcpExposed": 0,
@@ -148,8 +148,8 @@ def test_generated_manifest_preserves_node_and_python_method_mapping() -> None:
 
 def test_generated_policy_counts_match_node_release() -> None:
     assert sum(operation.retryable for operation in OPERATIONS.values()) == 19
-    assert sum(operation.destructive for operation in OPERATIONS.values()) == 8
-    assert sum(operation.secret_input for operation in OPERATIONS.values()) == 9
+    assert sum(operation.destructive for operation in OPERATIONS.values()) == 9
+    assert sum(operation.secret_input for operation in OPERATIONS.values()) == 10
     assert sum(operation.secret_output for operation in OPERATIONS.values()) == 16
     assert sum(operation.mcp_eligible for operation in OPERATIONS.values()) == 4
     assert not any(operation.python_mcp_exposed for operation in OPERATIONS.values())
@@ -164,7 +164,7 @@ def test_generated_bilingual_reference_has_one_page_per_operation() -> None:
         for path in (ROOT / "docs/zh-CN/api-reference").glob("*.md")
         if path.name != "README.md"
     }
-    assert len(english) == 78
+    assert len(english) == 80
     assert chinese == english
 
 

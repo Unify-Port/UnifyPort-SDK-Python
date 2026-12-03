@@ -11,7 +11,7 @@ from unifyport._generated import OPERATIONS, models
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_PATH = ROOT / "contracts/device.openapi.yaml"
-EXPECTED_CONTRACT_SHA256 = "8190a34dc8ed60476f79e00b37d9dea418082886724ee6d64efa389f440adffc"
+EXPECTED_CONTRACT_SHA256 = "58fa939f26be37b12eaf34b8772bfc66c90a9bfcf7bdd568b9d286f9d24d8afb"
 EXPECTED_RETRYABLE = {
     "getAccount",
     "getAccountAuthState",
@@ -34,6 +34,7 @@ EXPECTED_RETRYABLE = {
     "listWebhookEndpoints",
 }
 EXPECTED_DESTRUCTIVE = {
+    "deleteConversation",
     "deleteAccount",
     "deleteConversationLabel",
     "hangupCall",
@@ -44,6 +45,7 @@ EXPECTED_DESTRUCTIVE = {
     "updateGroupMembers",
 }
 EXPECTED_SECRET_INPUT = {
+    "updateAccountProfile",
     "createAccount",
     "createWebhookEndpoint",
     "importAccountAuthSession",
@@ -90,14 +92,14 @@ def test_contract_is_exact_approved_node_source() -> None:
     source = json.loads((ROOT / "parity/source.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(CONTRACT_PATH.read_bytes()).hexdigest()
     assert digest == EXPECTED_CONTRACT_SHA256
-    assert source["nodeSdk"]["version"] == "0.4.0"
+    assert source["nodeSdk"]["version"] == "0.6.0"
     assert source["nodeSdk"]["baselineKind"] == "approved-source"
-    assert source["nodeSdk"]["ref"] == "ce60499d7169c860ed3f64a686e04bff44316f35"
+    assert source["nodeSdk"]["ref"] == "e63d3345ec530329ef368e833bc55d0c9e7385f9"
     assert source["contract"] == {
         "path": "contracts/device.openapi.yaml",
         "sha256": EXPECTED_CONTRACT_SHA256,
-        "operationCount": 78,
-        "schemaCount": 225,
+        "operationCount": 80,
+        "schemaCount": 245,
     }
 
 

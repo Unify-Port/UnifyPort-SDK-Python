@@ -44,8 +44,9 @@ def test_webhook_artifacts_preserve_nanoseconds_for_every_yaml_quoting_style(
     timestamp: str,
 ) -> None:
     original = (ROOT / "contracts/device.openapi.yaml").read_text(encoding="utf-8")
-    assert f"'{NANOSECOND_TIMESTAMP}'" in original
-    contract = original.replace(f"'{NANOSECOND_TIMESTAMP}'", f"{quote}{timestamp}{quote}")
+    # 输入样式来自各语言共享契约，回归覆盖三种 YAML 引号写法。
+    assert f"occurred_at: {NANOSECOND_TIMESTAMP}\n" in original
+    contract = original.replace(NANOSECOND_TIMESTAMP, f"{quote}{timestamp}{quote}")
     contract_path = tmp_path / "contract.yaml"
     contract_path.write_text(contract, encoding="utf-8")
     source = json.loads((ROOT / "parity/source.json").read_text(encoding="utf-8"))

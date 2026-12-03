@@ -37,7 +37,7 @@
 
 - 必填: `否`
 - Python model: `CreateAccountAuthSessionRequestBody`
-- Contract schema: `None`
+- Contract schema: `dict[str, JsonValue]`
 
 ## 成功响应
 

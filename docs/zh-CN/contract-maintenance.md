@@ -4,8 +4,8 @@
 
 ## Baseline
 
-当前 contract 逐 byte 对齐已批准的公开 Node 源码 `ce60499`，SHA-256 为
-`8190a34dc8ed60476f79e00b37d9dea418082886724ee6d64efa389f440adffc`。`parity/source.json` 使用 approved-source 标记；此记录不声明 npm 已发布同等能力。
+当前 contract 逐 byte 对齐已批准的公开 Node 源码 `e63d334`，SHA-256 为
+`58fa939f26be37b12eaf34b8772bfc66c90a9bfcf7bdd568b9d286f9d24d8afb`。`parity/source.json` 使用 approved-source 标记；此记录不声明 npm 已发布同等能力。
 
 不要直接用内部 service OpenAPI 文件替换它；公开 contract 会有意移除 internal-only provider value 和
 description。
