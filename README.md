@@ -5,13 +5,13 @@
 [Website](https://www.unifyport.ai)
 
 Type-safe sync and async Python clients for the public UnifyPort Device API. The SDK is generated from
-the approved public OpenAPI contract at Node source `ce60499`: 78 operations,
-225 component schemas, and the same retry and secret-handling classifications.
+the approved public OpenAPI contract at Node source `e63d334`: 80 operations,
+245 component schemas, and the same retry and secret-handling classifications.
 
-The Python package is `unifyport-sdk`; the import package is `unifyport`. The prepared source version is `0.2.0` and is not yet published. A Git tag or local build alone does not prove that a version reached PyPI.
+The Python package is `unifyport-sdk`; the import package is `unifyport`. The prepared source version is `0.3.0` and is not yet published. A Git tag or local build alone does not prove that a version reached PyPI.
 
 
-Prepared SDK version: `0.2.0` (unreleased). See [release notes](docs/release-notes.md) and the [migration guide](docs/migration.md).
+Prepared SDK version: `0.3.0` (unreleased). See [release notes](docs/release-notes.md) and the [migration guide](docs/migration.md).
 
 ## Requirements
 
@@ -109,7 +109,7 @@ file records semantics that cannot be inferred safely from HTTP methods. Do not 
 ```bash
 python scripts/generate.py
 python scripts/generate.py --check
-python scripts/check_node_parity.py --node-repo ../UnifyPort-SDK-Nodejs --node-ref ce60499d7169c860ed3f64a686e04bff44316f35
+python scripts/check_node_parity.py --node-repo ../UnifyPort-SDK-Nodejs --node-ref e63d3345ec530329ef368e833bc55d0c9e7385f9
 ```
 
 See the [API coverage report](https://github.com/Unify-Port/UnifyPort-SDK-Python/blob/main/docs/api-coverage.md),
@@ -140,6 +140,6 @@ The SDK source is available under the
 [MIT License](https://github.com/Unify-Port/UnifyPort-SDK-Python/blob/main/LICENSE). The Device API
 contract describes the service interface and retains its own license metadata.
 
-The synchronization baseline is approved Node source `ce60499`, not a claim that npm has released these capabilities. No package is published by this update. See [Contract update](docs/contract-update.md).
+The synchronization baseline is approved Node source `e63d334`, not a claim that npm has released these capabilities. No package is published by this update. See [Contract update](docs/contract-update.md).
 
 [Facebook channel support](docs/facebook.md) covers session authorization, supported messages and standard callbacks.

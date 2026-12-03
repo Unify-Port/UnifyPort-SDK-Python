@@ -219,7 +219,84 @@ example_10: models.ContactUpdatedWebhookEvent = {
         },
     },
 }
-example_11: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
+example_11: models.ContactUpdatedWebhookEvent = {
+    "id": "evt_example_194",
+    "type": "contact.updated",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-06T03:00:00Z",
+    "data": {
+        "contact": {
+            "id": "100000000000002@lid",
+            "conversation_id": "100000000000002@lid",
+            "push_name": "Example nickname",
+        },
+        "event": {
+            "kind": "contact_updated",
+            "source": "push_name",
+            "changed_fields": ["push_name"],
+        },
+    },
+}
+example_12: models.ContactUpdatedWebhookEvent = {
+    "id": "evt_example_195",
+    "type": "contact.updated",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-06T03:05:00Z",
+    "data": {
+        "contact": {
+            "id": "100000000000002@lid",
+            "avatar_url": "https://assets.example.com/contact-avatar.jpg",
+        },
+        "event": {
+            "kind": "contact_updated",
+            "source": "avatar_change",
+            "changed_fields": ["avatar_url"],
+        },
+    },
+}
+example_13: models.ContactUpdatedWebhookEvent = {
+    "id": "evt_example_196",
+    "type": "contact.updated",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-06T03:06:00.123Z",
+    "data": {
+        "contact": {
+            "id": "100000000000002@lid",
+            "conversation_id": "100000000000002@lid",
+            "note": "Follow up tomorrow",
+        },
+        "event": {
+            "kind": "contact_updated",
+            "source": "note",
+            "changed_fields": ["note"],
+            "changed_at": "2026-11-06T03:06:00.123Z",
+        },
+    },
+}
+example_14: models.ContactUpdatedWebhookEvent = {
+    "id": "evt_example_197",
+    "type": "contact.updated",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-06T03:06:01.123Z",
+    "data": {
+        "contact": {
+            "id": "100000000000002@lid",
+            "conversation_id": "100000000000002@lid",
+            "note": "",
+        },
+        "event": {
+            "kind": "contact_updated",
+            "source": "note",
+            "changed_fields": ["note"],
+            "changed_at": "2026-11-06T03:06:01.123Z",
+        },
+    },
+}
+example_15: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
     "id": "evt_example_130476",
     "type": "conversation.updated",
     "provider": "whatsapp",
@@ -236,7 +313,7 @@ example_11: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
         },
     },
 }
-example_12: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
+example_16: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
     "id": "evt_example_131405",
     "type": "conversation.updated",
     "provider": "whatsapp",
@@ -253,7 +330,7 @@ example_12: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
         },
     },
 }
-example_13: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
+example_17: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
     "id": "evt_example_132320",
     "type": "conversation.updated",
     "provider": "whatsapp",
@@ -270,7 +347,7 @@ example_13: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
         },
     },
 }
-example_14: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
+example_18: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
     "id": "evt_example_133252",
     "type": "conversation.updated",
     "provider": "whatsapp",
@@ -282,7 +359,7 @@ example_14: models.ConversationDisappearingMessagesUpdatedWebhookEvent = {
         "event": {"kind": "conversation_updated", "change_type": "disappearing_messages"},
     },
 }
-example_15: models.MessagePinUpdatedWebhookEvent = {
+example_19: models.MessagePinUpdatedWebhookEvent = {
     "id": "evt_example_134940",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -307,7 +384,7 @@ example_15: models.MessagePinUpdatedWebhookEvent = {
         },
     },
 }
-example_16: models.MessagePinUpdatedWebhookEvent = {
+example_20: models.MessagePinUpdatedWebhookEvent = {
     "id": "evt_example_136025",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -324,7 +401,7 @@ example_16: models.MessagePinUpdatedWebhookEvent = {
         },
     },
 }
-example_17: models.MessagePinUpdatedWebhookEvent = {
+example_21: models.MessagePinUpdatedWebhookEvent = {
     "id": "evt_example_136901",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -336,7 +413,7 @@ example_17: models.MessagePinUpdatedWebhookEvent = {
         "event": {"kind": "message_updated", "change_type": "message_pin"},
     },
 }
-example_18: models.MessagePollReceivedWebhookEvent = {
+example_22: models.MessagePollReceivedWebhookEvent = {
     "id": "evt_example_138228",
     "type": "message.received",
     "provider": "whatsapp",
@@ -361,7 +438,7 @@ example_18: models.MessagePollReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_19: models.MessagePollVoteUpdatedWebhookEvent = {
+example_23: models.MessagePollVoteUpdatedWebhookEvent = {
     "id": "evt_example_140068",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -383,7 +460,7 @@ example_19: models.MessagePollVoteUpdatedWebhookEvent = {
         "event": {"kind": "message_updated", "change_type": "poll_vote"},
     },
 }
-example_20: models.MessagePollVoteUpdatedWebhookEvent = {
+example_24: models.MessagePollVoteUpdatedWebhookEvent = {
     "id": "evt_example_141122",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -405,7 +482,7 @@ example_20: models.MessagePollVoteUpdatedWebhookEvent = {
         "event": {"kind": "message_updated", "change_type": "poll_vote"},
     },
 }
-example_21: models.MessagePollVoteUpdatedWebhookEvent = {
+example_25: models.MessagePollVoteUpdatedWebhookEvent = {
     "id": "evt_example_142170",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -427,7 +504,7 @@ example_21: models.MessagePollVoteUpdatedWebhookEvent = {
         "event": {"kind": "message_updated", "change_type": "poll_vote"},
     },
 }
-example_22: models.MessagePollVoteUpdatedWebhookEvent = {
+example_26: models.MessagePollVoteUpdatedWebhookEvent = {
     "id": "evt_example_143180",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -449,7 +526,7 @@ example_22: models.MessagePollVoteUpdatedWebhookEvent = {
         "event": {"kind": "message_updated", "change_type": "poll_vote"},
     },
 }
-example_23: models.MessagePollHistoryWebhookEvent = {
+example_27: models.MessagePollHistoryWebhookEvent = {
     "id": "evt_example_144750",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -476,7 +553,7 @@ example_23: models.MessagePollHistoryWebhookEvent = {
         "event": {"kind": "conversation_history"},
     },
 }
-example_24: models.MessageLinkPreviewReceivedWebhookEvent = {
+example_28: models.MessageLinkPreviewReceivedWebhookEvent = {
     "id": "evt_example_146824",
     "type": "message.received",
     "provider": "whatsapp",
@@ -499,7 +576,7 @@ example_24: models.MessageLinkPreviewReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_25: models.MessageLinkPreviewReceivedWebhookEvent = {
+example_29: models.MessageLinkPreviewReceivedWebhookEvent = {
     "id": "evt_example_147918",
     "type": "message.received",
     "provider": "whatsapp",
@@ -517,7 +594,7 @@ example_25: models.MessageLinkPreviewReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_26: models.MessageLinkPreviewUpdatedWebhookEvent = {
+example_30: models.MessageLinkPreviewUpdatedWebhookEvent = {
     "id": "evt_example_149615",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -536,7 +613,7 @@ example_26: models.MessageLinkPreviewUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_27: models.MessageLinkPreviewUpdatedWebhookEvent = {
+example_31: models.MessageLinkPreviewUpdatedWebhookEvent = {
     "id": "evt_example_150448",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -552,7 +629,7 @@ example_27: models.MessageLinkPreviewUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_28: models.MessageLinkPreviewUpdatedWebhookEvent = {
+example_32: models.MessageLinkPreviewUpdatedWebhookEvent = {
     "id": "evt_example_151301",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -568,7 +645,7 @@ example_28: models.MessageLinkPreviewUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_29: models.MessageLinkPreviewHistoryWebhookEvent = {
+example_33: models.MessageLinkPreviewHistoryWebhookEvent = {
     "id": "evt_example_152781",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -605,7 +682,7 @@ example_29: models.MessageLinkPreviewHistoryWebhookEvent = {
         ],
     },
 }
-example_30: models.MessageInteractiveReceivedWebhookEvent = {
+example_34: models.MessageInteractiveReceivedWebhookEvent = {
     "id": "evt_example_155214",
     "type": "message.received",
     "provider": "whatsapp",
@@ -634,7 +711,7 @@ example_30: models.MessageInteractiveReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_31: models.MessageInteractiveReceivedWebhookEvent = {
+example_35: models.MessageInteractiveReceivedWebhookEvent = {
     "id": "evt_example_156729",
     "type": "message.received",
     "provider": "whatsapp",
@@ -672,7 +749,7 @@ example_31: models.MessageInteractiveReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_32: models.MessageInteractiveReceivedWebhookEvent = {
+example_36: models.MessageInteractiveReceivedWebhookEvent = {
     "id": "evt_example_158417",
     "type": "message.received",
     "provider": "whatsapp",
@@ -696,7 +773,7 @@ example_32: models.MessageInteractiveReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_33: models.MessageInteractiveReceivedWebhookEvent = {
+example_37: models.MessageInteractiveReceivedWebhookEvent = {
     "id": "evt_example_159498",
     "type": "message.received",
     "provider": "whatsapp",
@@ -715,7 +792,7 @@ example_33: models.MessageInteractiveReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_34: models.MessageInteractiveUpdatedWebhookEvent = {
+example_38: models.MessageInteractiveUpdatedWebhookEvent = {
     "id": "evt_example_161269",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -733,7 +810,7 @@ example_34: models.MessageInteractiveUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_35: models.MessageInteractiveHistoryWebhookEvent = {
+example_39: models.MessageInteractiveHistoryWebhookEvent = {
     "id": "evt_example_163002",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -782,7 +859,7 @@ example_35: models.MessageInteractiveHistoryWebhookEvent = {
         ],
     },
 }
-example_36: models.MessageCommerceReceivedWebhookEvent = {
+example_40: models.MessageCommerceReceivedWebhookEvent = {
     "id": "evt_example_166040",
     "type": "message.received",
     "provider": "whatsapp",
@@ -808,7 +885,7 @@ example_36: models.MessageCommerceReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_37: models.MessageCommerceReceivedWebhookEvent = {
+example_41: models.MessageCommerceReceivedWebhookEvent = {
     "id": "evt_example_167385",
     "type": "message.received",
     "provider": "whatsapp",
@@ -832,7 +909,7 @@ example_37: models.MessageCommerceReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_38: models.MessageCommerceUpdatedWebhookEvent = {
+example_42: models.MessageCommerceUpdatedWebhookEvent = {
     "id": "evt_example_169196",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -850,7 +927,7 @@ example_38: models.MessageCommerceUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_39: models.MessageCommerceUpdatedWebhookEvent = {
+example_43: models.MessageCommerceUpdatedWebhookEvent = {
     "id": "evt_example_170114",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -872,7 +949,7 @@ example_39: models.MessageCommerceUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_40: models.MessageCommerceHistoryWebhookEvent = {
+example_44: models.MessageCommerceHistoryWebhookEvent = {
     "id": "evt_example_171797",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -922,7 +999,7 @@ example_40: models.MessageCommerceHistoryWebhookEvent = {
         ],
     },
 }
-example_41: models.WhatsAppMessageDeviceWebhookEvent = {
+example_45: models.WhatsAppMessageDeviceWebhookEvent = {
     "id": "evt_example_174750",
     "type": "message.received",
     "provider": "whatsapp",
@@ -934,7 +1011,7 @@ example_41: models.WhatsAppMessageDeviceWebhookEvent = {
         "message": {"id": "wa_message_example_001", "direction": "outbound", "text": "Example"},
     },
 }
-example_42: models.MessageReferralReceivedWebhookEvent = {
+example_46: models.MessageReferralReceivedWebhookEvent = {
     "id": "evt_example_176338",
     "type": "message.received",
     "provider": "whatsapp",
@@ -973,7 +1050,7 @@ example_42: models.MessageReferralReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_43: models.MessageReferralReceivedWebhookEvent = {
+example_47: models.MessageReferralReceivedWebhookEvent = {
     "id": "evt_example_178242",
     "type": "message.received",
     "provider": "whatsapp",
@@ -990,7 +1067,7 @@ example_43: models.MessageReferralReceivedWebhookEvent = {
         "event": {"kind": "message_received"},
     },
 }
-example_44: models.MessageReferralUpdatedWebhookEvent = {
+example_48: models.MessageReferralUpdatedWebhookEvent = {
     "id": "evt_example_179990",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -1029,7 +1106,7 @@ example_44: models.MessageReferralUpdatedWebhookEvent = {
         "event": {"kind": "message_updated"},
     },
 }
-example_45: models.ConversationHistoryWebhookEvent = {
+example_49: models.ConversationHistoryWebhookEvent = {
     "id": "evt_example_183342",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -1050,7 +1127,7 @@ example_45: models.ConversationHistoryWebhookEvent = {
         ],
     },
 }
-example_46: models.ConversationHistoryWebhookEvent = {
+example_50: models.ConversationHistoryWebhookEvent = {
     "id": "evt_example_184219",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -1062,7 +1139,39 @@ example_46: models.ConversationHistoryWebhookEvent = {
         "messages": [],
     },
 }
-example_47: models.MessageReferralHistoryWebhookEvent = {
+example_51: models.ConversationHistoryWebhookEvent = {
+    "id": "evt_example_72",
+    "type": "conversation.history",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-19T00:43:40Z",
+    "data": {
+        "conversation": {"id": "100000000001@lid", "type": "user"},
+        "messages": [
+            {
+                "id": "MSG_EXAMPLE_02",
+                "direction": "inbound",
+                "sent_at": "2026-11-19T00:43:40Z",
+                "type": "payment",
+                "text": "Example Store: +5500000000000",
+                "payment": {
+                    "kind": "payment_info",
+                    "currency": "BRL",
+                    "total_amount": {"value": 0, "offset": 100},
+                    "reference_id": "REF_EXAMPLE_02",
+                    "pix_static_code": {
+                        "merchant_name": "Example Store",
+                        "key": "+5500000000000",
+                        "key_type": "PHONE",
+                    },
+                    "order": {"status": "pending"},
+                },
+                "sender": {"id": "100000000001@lid"},
+            }
+        ],
+    },
+}
+example_52: models.MessageReferralHistoryWebhookEvent = {
     "id": "evt_example_185631",
     "type": "conversation.history",
     "provider": "whatsapp",
@@ -1112,7 +1221,7 @@ example_47: models.MessageReferralHistoryWebhookEvent = {
         ],
     },
 }
-example_48: models.CallMessageReceivedWebhookEvent = {
+example_53: models.CallMessageReceivedWebhookEvent = {
     "id": "evt_example_call_offered_001",
     "type": "message.received",
     "provider": "whatsapp",
@@ -1129,7 +1238,7 @@ example_48: models.CallMessageReceivedWebhookEvent = {
         },
     },
 }
-example_49: models.CallMessageUpdatedWebhookEvent = {
+example_54: models.CallMessageUpdatedWebhookEvent = {
     "id": "evt_example_call_accepted_001",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -1149,7 +1258,7 @@ example_49: models.CallMessageUpdatedWebhookEvent = {
         },
     },
 }
-example_50: models.CallMessageUpdatedWebhookEvent = {
+example_55: models.CallMessageUpdatedWebhookEvent = {
     "id": "evt_example_call_ended_001",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -1165,7 +1274,7 @@ example_50: models.CallMessageUpdatedWebhookEvent = {
         },
     },
 }
-example_51: models.CallMessageUpdatedWebhookEvent = {
+example_56: models.CallMessageUpdatedWebhookEvent = {
     "id": "evt_example_call_ended_001",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -1179,7 +1288,7 @@ example_51: models.CallMessageUpdatedWebhookEvent = {
         }
     },
 }
-example_52: models.CallMessageUpdatedWebhookEvent = {
+example_57: models.CallMessageUpdatedWebhookEvent = {
     "id": "evt_example_call_ended_002",
     "type": "message.updated",
     "provider": "whatsapp",
@@ -1197,7 +1306,7 @@ example_52: models.CallMessageUpdatedWebhookEvent = {
         }
     },
 }
-example_53: models.WhatsAppAccountAuthFailedWebhookEvent = {
+example_58: models.WhatsAppAccountAuthFailedWebhookEvent = {
     "id": "evt_whatsapp_example_auth_failed",
     "type": "account.auth.failed",
     "provider": "whatsapp",
@@ -1218,7 +1327,7 @@ example_53: models.WhatsAppAccountAuthFailedWebhookEvent = {
         },
     },
 }
-example_54: models.AccountProfileUpdatedWebhookEvent = {
+example_59: models.AccountProfileUpdatedWebhookEvent = {
     "id": "evt_profile_7e91d2c4",
     "type": "account.profile.updated",
     "provider": "whatsapp",
@@ -1239,7 +1348,7 @@ example_54: models.AccountProfileUpdatedWebhookEvent = {
         },
     },
 }
-example_55: models.AccountProfileUpdatedWebhookEvent = {
+example_60: models.AccountProfileUpdatedWebhookEvent = {
     "id": "evt_profile_avatar_a21e7d9c",
     "type": "account.profile.updated",
     "provider": "whatsapp",
@@ -1259,7 +1368,7 @@ example_55: models.AccountProfileUpdatedWebhookEvent = {
         },
     },
 }
-example_56: models.AccountStartedWebhookEvent = {
+example_61: models.AccountStartedWebhookEvent = {
     "id": "evt_acc_2b3c4d5e6f",
     "type": "account.started",
     "provider": "whatsapp",
@@ -1268,5 +1377,124 @@ example_56: models.AccountStartedWebhookEvent = {
     "data": {
         "runtime_status": "running",
         "event": {"kind": "account_started", "runtime_status": "running"},
+    },
+}
+example_62: models.QuotedMessageWebhookEvent = {
+    "id": "evt_example_8",
+    "type": "message.received",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-04T03:00:00Z",
+    "data": {
+        "conversation": {"id": "200@lid", "type": "user"},
+        "sender": {"id": "200@lid", "type": "user"},
+        "message": {
+            "id": "REPLY_EXAMPLE",
+            "direction": "inbound",
+            "text": "Hy",
+            "reply_to_message_id": "STATUS_EXAMPLE",
+            "quoted_message": {
+                "id": "STATUS_EXAMPLE",
+                "kind": "status",
+                "conversation": {"id": "status@broadcast", "type": "channel"},
+                "sender": {"id": "300@lid", "type": "user"},
+                "text": "Example offer",
+                "attachments": [
+                    {
+                        "type": "image",
+                        "mimetype": "image/jpeg",
+                        "url": "https://media.example.com/original.jpg",
+                    }
+                ],
+            },
+        },
+    },
+}
+example_63: models.WhatsAppGroupMentionAllWebhookEvent = {
+    "id": "evt_example_207",
+    "type": "message.received",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-12T10:19:07Z",
+    "data": {
+        "conversation": {"id": "120363000000000001@g.us", "type": "group"},
+        "sender": {"id": "100000000000001@lid", "type": "user"},
+        "message": {
+            "id": "MSG_GROUP_EXAMPLE",
+            "direction": "inbound",
+            "text": "@all @100000000000002 Please read the notice",
+            "mention_all": True,
+            "mentions": [{"id": "100000000000002@lid"}],
+        },
+        "event": {"kind": "message_received"},
+    },
+}
+example_64: models.WhatsAppGroupMentionAllWebhookEvent = {
+    "id": "evt_example_208",
+    "type": "message.updated",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-12T10:19:37Z",
+    "data": {
+        "conversation": {"id": "120363000000000001@g.us", "type": "group"},
+        "message": {
+            "id": "MSG_GROUP_EXAMPLE",
+            "type": "link_preview",
+            "text": "Please read https://example.com/notice",
+            "mention_all": False,
+            "link_preview": {"url": "https://example.com/notice", "title": "Example notice"},
+        },
+        "event": {"kind": "message_updated"},
+    },
+}
+example_65: models.MessagePaymentReceivedWebhookEvent = {
+    "id": "evt_example_71",
+    "type": "message.received",
+    "provider": "whatsapp",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-19T00:43:33Z",
+    "data": {
+        "conversation": {"id": "100000000001@lid", "type": "user"},
+        "sender": {"id": "100000000001@lid", "type": "user"},
+        "event": {"kind": "message_received"},
+        "message": {
+            "id": "MSG_EXAMPLE_01",
+            "direction": "inbound",
+            "sent_at": "2026-11-19T00:43:33Z",
+            "type": "payment",
+            "text": "Example Store: +5500000000000",
+            "payment": {
+                "kind": "review_and_pay",
+                "currency": "BRL",
+                "total_amount": {"value": 8000, "offset": 100},
+                "reference_id": "REF_EXAMPLE_01",
+                "pix_static_code": {
+                    "merchant_name": "Example Store",
+                    "key": "+5500000000000",
+                    "key_type": "PHONE",
+                },
+            },
+        },
+    },
+}
+example_66: models.TikTokSharedPostReceivedWebhookEvent = {
+    "id": "evt_example_81",
+    "type": "message.received",
+    "provider": "tiktok",
+    "account_id": "acc_example",
+    "occurred_at": "2026-11-01T09:00:00Z",
+    "data": {
+        "conversation": {"id": "0:1:1001:1002", "type": "user"},
+        "sender": {"id": "1002", "type": "user"},
+        "message": {
+            "id": "7000000000000000081",
+            "type": "shared_post",
+            "direction": "inbound",
+            "shared_post": {
+                "post_id": "7000000000000000012",
+                "cover_url": "https://media.example.com/cover.webp",
+                "video_url": "https://www.tiktok.com/@example_creator/video/7000000000000000012",
+            },
+        },
     },
 }

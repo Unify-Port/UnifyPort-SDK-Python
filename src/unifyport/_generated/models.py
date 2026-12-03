@@ -114,6 +114,36 @@ class AccountOperation(TypedDict, total=False):
     ]
 
 
+class AccountProfileFieldResults(TypedDict, total=False):
+    avatar_url: Required["AccountProfileFieldStatus"]
+    display_name: Required["AccountProfileFieldStatus"]
+
+
+AccountProfileFieldStatus: TypeAlias = Literal[
+    "sent",
+    "confirmed",
+    "rejected",
+    "not_ready",
+    "unsupported",
+    "unknown",
+    "not_attempted",
+]
+
+
+class AccountProfileUpdateRequest(TypedDict, total=False):
+    avatar_url: NotRequired[str]
+    display_name: NotRequired[str]
+
+
+class AccountProfileUpdateResultVariant1(TypedDict, total=False):
+    status: Required[Literal["sent", "confirmed"]]
+
+
+class AccountProfileUpdateResultVariant2(TypedDict, total=False):
+    avatar_url: Required[Literal["sent", "confirmed"]]
+    display_name: Required[Literal["sent", "confirmed"]]
+
+
 class AccountProfileUpdatedWebhookEvent(TypedDict, total=False):
     account_id: Required[str]
     data: Required["_AccountProfileUpdatedWebhookEventData"]
@@ -357,21 +387,52 @@ class ContactPhone(TypedDict, total=False):
 
 class ContactUpdateChange(TypedDict, total=False):
     changed_at: NotRequired[str]
-    changed_fields: Required[list[Literal["address_book.full_name", "address_book.first_name"]]]
+    changed_fields: Required[
+        list[
+            Literal[
+                "address_book.full_name",
+                "address_book.first_name",
+                "push_name",
+                "avatar_url",
+                "note",
+            ]
+        ]
+    ]
     kind: Required[Literal["contact_updated"]]
-    source: Required[Literal["address_book", "full_sync"]]
+    source: Required[Literal["address_book", "full_sync", "push_name", "avatar_change", "note"]]
 
 
 class ContactUpdateReference(TypedDict, total=False):
-    address_book: Required["ContactAddressBook"]
+    address_book: NotRequired["ContactAddressBook"]
+    avatar_url: NotRequired["_ContactUpdateReferenceAvatarUrl"]
     conversation_id: NotRequired[str]
     id: Required[str]
+    note: NotRequired[str]
+    push_name: NotRequired[str]
 
 
-class ContactUpdatedData(TypedDict, total=False):
+class ContactUpdatedDataVariant1(TypedDict, total=False):
     account: NotRequired["ConversationStateAccount"]
-    contact: Required["ContactUpdateReference"]
-    event: Required["ContactUpdateChange"]
+    contact: Required["_ContactUpdatedDataVariant1Contact"]
+    event: Required["_ContactUpdatedDataVariant1Event"]
+
+
+class ContactUpdatedDataVariant2(TypedDict, total=False):
+    account: NotRequired["ConversationStateAccount"]
+    contact: Required["_ContactUpdatedDataVariant2Contact"]
+    event: Required["_ContactUpdatedDataVariant2Event"]
+
+
+class ContactUpdatedDataVariant3(TypedDict, total=False):
+    account: NotRequired["ConversationStateAccount"]
+    contact: Required["_ContactUpdatedDataVariant3Contact"]
+    event: Required["_ContactUpdatedDataVariant3Event"]
+
+
+class ContactUpdatedDataVariant4(TypedDict, total=False):
+    account: NotRequired["ConversationStateAccount"]
+    contact: Required["_ContactUpdatedDataVariant4Contact"]
+    event: Required["_ContactUpdatedDataVariant4Event"]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -392,6 +453,7 @@ class Conversation(TypedDict, total=False):
     created_at: NotRequired[str]
     description: NotRequired[str]
     extra: NotRequired["_ConversationExtra"]
+    history_cursor: NotRequired[str]
     is_muted: Required[bool]
     is_pinned: Required[bool]
     last_message_at: NotRequired[str]
@@ -445,6 +507,7 @@ class ConversationHistoryAccepted(TypedDict, total=False):
 
 
 class ConversationHistoryBefore(TypedDict, total=False):
+    cursor: NotRequired[Never]
     direction: Required[Literal["inbound", "outbound"]]
     message_id: Required[str]
     sent_at: Required[str]
@@ -456,6 +519,7 @@ class ConversationHistoryMessage(  # type: ignore[call-arg, unused-ignore]
 ):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: NotRequired[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     sent_at: NotRequired[str]
     text: NotRequired[str]
@@ -463,12 +527,14 @@ class ConversationHistoryMessage(  # type: ignore[call-arg, unused-ignore]
 
 
 class ConversationHistoryRequest(TypedDict, total=False):
-    before: Required["ConversationHistoryBefore"]
+    before: Required["_ConversationHistoryRequestBefore"]
     conversation_id: Required[str]
     limit: NotRequired[int]
 
 
 class ConversationHistorySource(TypedDict, total=False):
+    has_more: NotRequired[bool]
+    next_cursor: NotRequired[str]
     source: Required[Literal["on_demand"]]
 
 
@@ -555,6 +621,7 @@ class ConversationMuteRequest(TypedDict, total=False):
 
 class ConversationReadRequest(TypedDict, total=False):
     conversation_id: Required[str]
+    receipt_type: NotRequired[str]
     up_to_message_id: NotRequired[str]
     up_to_message_sender_id: NotRequired[str]
 
@@ -581,6 +648,10 @@ ConversationType: TypeAlias = Literal[
 ]
 
 
+class CreateAccountAuthSessionRequestBody(TypedDict, total=False):
+    redirect_url: NotRequired[str]
+
+
 class CreateCallData(TypedDict, total=False):
     call_id: Required[str]
     direction: Required[Literal["outbound"]]
@@ -594,6 +665,11 @@ class CreateCallRequest(TypedDict, total=False):
     account_id: Required[str]
     media_type: Required[Literal["voice", "video"]]
     to: Required["_CreateCallRequestTo"]
+
+
+class DeleteConversationRequestBody(TypedDict, total=False):
+    conversation_id: Required[str]
+    provider_data: Required["_DeleteConversationRequestBodyProviderData"]
 
 
 class EndedCallData(TypedDict, total=False):
@@ -761,6 +837,11 @@ class GroupInviteLinkChange(TypedDict, total=False):
     kind: Required[Literal["invite_link_changed"]]
 
 
+class GroupInviteMessagePayload(TypedDict, total=False):
+    group_invite: Required["_GroupInviteMessagePayloadGroupInvite"]
+    type: Required[Literal["group_invite"]]
+
+
 class GroupJoinApprovalModeRequest(TypedDict, total=False):
     enabled: Required[bool]
     group_id: Required[str]
@@ -833,6 +914,10 @@ class GroupUpdatedChangeVariant3(  # type: ignore[call-arg, unused-ignore]
     kind: Required[str]
 
 
+class HangupCallRequestBody(TypedDict, total=False):
+    account_id: Required[str]
+
+
 class LinkPreviewMessagePayload(TypedDict, total=False):
     link_preview: Required["SendMessageLinkPreview"]
     text: Required[str]
@@ -870,7 +955,7 @@ class MentionVariant1(TypedDict, total=False):
 
 class MentionVariant2(TypedDict, total=False):
     id: NotRequired[Never]
-    type: Required[Literal["member", "all"]]
+    type: Required[Literal["all"]]
 
 
 MessageCommerceHTTPURL: TypeAlias = str
@@ -924,8 +1009,9 @@ class MessageCommerceVariant1(  # type: ignore[call-arg, unused-ignore]
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required["_MessageCommerceVariant1Product"]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -935,8 +1021,9 @@ class MessageCommerceVariant2(  # type: ignore[call-arg, unused-ignore]
     id: NotRequired[str]
     order: Required["_MessageCommerceVariant2Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1042,7 +1129,7 @@ class MessageInteractiveButtonVariant1(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: NotRequired[Never]
     title: NotRequired[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["reply"]]
     url: NotRequired[Never]
 
 
@@ -1051,7 +1138,7 @@ class MessageInteractiveButtonVariant2(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: NotRequired[Never]
     title: Required[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["reply"]]
     url: NotRequired[Never]
 
 
@@ -1060,7 +1147,7 @@ class MessageInteractiveButtonVariant3(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: NotRequired[Never]
     title: Required[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["url"]]
     url: NotRequired["MessageCommerceHTTPURL"]
 
 
@@ -1069,7 +1156,7 @@ class MessageInteractiveButtonVariant4(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: NotRequired[Never]
     title: NotRequired[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["url"]]
     url: Required["MessageCommerceHTTPURL"]
 
 
@@ -1078,7 +1165,7 @@ class MessageInteractiveButtonVariant5(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: NotRequired[str]
     title: Required[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["phone"]]
     url: NotRequired[Never]
 
 
@@ -1087,32 +1174,32 @@ class MessageInteractiveButtonVariant6(TypedDict, total=False):
     index: NotRequired[int]
     phone_number: Required[str]
     title: NotRequired[str]
-    type: Required[Literal["reply", "url", "phone"]]
+    type: Required[Literal["phone"]]
     url: NotRequired[Never]
 
 
 class MessageInteractiveHeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class MessageInteractiveHeaderVariant2(TypedDict, total=False):
     attachment: Required["_MessageInteractiveHeaderVariant2Attachment"]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class MessageInteractiveHeaderVariant3(TypedDict, total=False):
     attachment: Required["_MessageInteractiveHeaderVariant3Attachment"]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class MessageInteractiveHeaderVariant4(TypedDict, total=False):
     attachment: Required["_MessageInteractiveHeaderVariant4Attachment"]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1136,8 +1223,9 @@ class MessageInteractiveMessageVariant1(  # type: ignore[call-arg, unused-ignore
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1149,8 +1237,9 @@ class MessageInteractiveMessageVariant2(  # type: ignore[call-arg, unused-ignore
     interactive_response: Required["_MessageInteractiveMessageVariant2InteractiveResponse"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1274,6 +1363,7 @@ class MessageLinkPreviewMessage(  # type: ignore[call-arg, unused-ignore]
     link_preview: Required["MessageLinkPreview"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -1402,6 +1492,11 @@ class MessagePayloadVariant10(TypedDict, total=False):
     url: NotRequired[str]
 
 
+class MessagePayloadVariant11(TypedDict, total=False):
+    group_invite: Required["_MessagePayloadVariant11GroupInvite"]
+    type: Required[Literal["group_invite"]]
+
+
 class MessagePayloadVariant2(TypedDict, total=False):
     caption: NotRequired[str]
     file_key: NotRequired[str]
@@ -1454,6 +1549,27 @@ class MessagePayloadVariant9(TypedDict, total=False):
     file_url: Required[str]
     type: Required[Literal["sticker"]]
     url: NotRequired[str]
+
+
+class MessagePayment(TypedDict, total=False):
+    currency: NotRequired[str]
+    kind: Required[Literal["review_and_pay", "payment_info"]]
+    order: NotRequired["_MessagePaymentOrder"]
+    pix_static_code: Required["_MessagePaymentPixStaticCode"]
+    reference_id: NotRequired[str]
+    total_amount: NotRequired["_MessagePaymentTotalAmount"]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class MessagePaymentReceivedWebhookEvent(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    account_id: Required[str]
+    data: Required["_MessagePaymentReceivedWebhookEventData"]
+    id: Required[str]
+    occurred_at: Required[str]
+    provider: Required[Literal["whatsapp"]]
+    type: Required[Literal["message.received"]]
 
 
 class MessagePinChange(TypedDict, total=False):
@@ -1527,11 +1643,15 @@ class MessagePollHistoryWebhookEvent(  # type: ignore[call-arg, unused-ignore]
     type: Required[Literal["conversation.history"]]
 
 
-class MessagePollMessage(TypedDict, total=False):
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class MessagePollMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: Required[str]
     mentions: NotRequired[list["Mention"]]
     poll: Required["MessagePoll"]
+    quoted_message: NotRequired["_MessagePollMessageQuotedMessage"]
     referral: NotRequired["MessageReferral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -1715,8 +1835,9 @@ class MessageWithOptionalCommerceVariant1(  # type: ignore[call-arg, unused-igno
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required["_MessageWithOptionalCommerceVariant1Product"]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1726,8 +1847,9 @@ class MessageWithOptionalCommerceVariant2(  # type: ignore[call-arg, unused-igno
     id: NotRequired[str]
     order: Required["_MessageWithOptionalCommerceVariant2Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1737,6 +1859,7 @@ class MessageWithOptionalCommerceVariant3(  # type: ignore[call-arg, unused-igno
     id: NotRequired[str]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     type: NotRequired[JsonValue]
 
@@ -1757,8 +1880,9 @@ class MessageWithOptionalInteractiveVariant1(  # type: ignore[call-arg, unused-i
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1770,8 +1894,9 @@ class MessageWithOptionalInteractiveVariant2(  # type: ignore[call-arg, unused-i
     interactive_response: Required["_MessageWithOptionalInteractiveVariant2InteractiveResponse"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1783,8 +1908,9 @@ class MessageWithOptionalInteractiveVariant3(  # type: ignore[call-arg, unused-i
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["_MessageWithOptionalInteractiveVariant3Product"]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1796,8 +1922,9 @@ class MessageWithOptionalInteractiveVariant4(  # type: ignore[call-arg, unused-i
     interactive_response: NotRequired[Never]
     order: Required["_MessageWithOptionalInteractiveVariant4Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1809,6 +1936,7 @@ class MessageWithOptionalInteractiveVariant5(  # type: ignore[call-arg, unused-i
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     type: NotRequired[JsonValue]
 
@@ -1823,6 +1951,7 @@ class MessageWithOptionalLinkPreviewVariant1(  # type: ignore[call-arg, unused-i
     link_preview: Required["MessageLinkPreview"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -1838,8 +1967,9 @@ class MessageWithOptionalLinkPreviewVariant2(  # type: ignore[call-arg, unused-i
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1852,8 +1982,9 @@ class MessageWithOptionalLinkPreviewVariant3(  # type: ignore[call-arg, unused-i
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1866,8 +1997,9 @@ class MessageWithOptionalLinkPreviewVariant4(  # type: ignore[call-arg, unused-i
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["_MessageWithOptionalLinkPreviewVariant4Product"]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1880,8 +2012,9 @@ class MessageWithOptionalLinkPreviewVariant5(  # type: ignore[call-arg, unused-i
     link_preview: NotRequired[Never]
     order: Required["_MessageWithOptionalLinkPreviewVariant5Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1894,6 +2027,7 @@ class MessageWithOptionalLinkPreviewVariant6(  # type: ignore[call-arg, unused-i
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     type: NotRequired[JsonValue]
 
@@ -1901,11 +2035,15 @@ class MessageWithOptionalLinkPreviewVariant6(  # type: ignore[call-arg, unused-i
 MessageWithOptionalLiveLocation: TypeAlias = dict[str, JsonValue]
 
 
-class MessageWithOptionalPollVariant1(TypedDict, total=False):
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class MessageWithOptionalPollVariant1(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: Required[str]
     mentions: NotRequired[list["Mention"]]
     poll: Required["MessagePoll"]
+    quoted_message: NotRequired["_MessageWithOptionalPollVariant1QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -1925,6 +2063,7 @@ class MessageWithOptionalPollVariant2(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -1942,8 +2081,9 @@ class MessageWithOptionalPollVariant3(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1958,8 +2098,9 @@ class MessageWithOptionalPollVariant4(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1974,8 +2115,9 @@ class MessageWithOptionalPollVariant5(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: Required["_MessageWithOptionalPollVariant5Product"]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -1990,8 +2132,9 @@ class MessageWithOptionalPollVariant6(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -2006,8 +2149,16 @@ class MessageWithOptionalPollVariant7(  # type: ignore[call-arg, unused-ignore]
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     type: NotRequired[JsonValue]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class MessageWithOptionalQuotedMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    quoted_message: NotRequired["QuotedMessage"]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -2015,6 +2166,7 @@ class MessageWithOptionalReferral(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
 ):
     id: NotRequired[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
 
 
@@ -2024,6 +2176,17 @@ class OkData(TypedDict, total=False):
 
 class PasskeyResponseRequest(TypedDict, total=False):
     webauthn_response: Required[str]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class PaymentCardMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: Required[str]
+    payment: Required["MessagePayment"]
+    reply_token: NotRequired[Never]
+    text: Required[str]
+    type: Required[Literal["payment"]]
 
 
 class PollMessagePayload(TypedDict, total=False):
@@ -2118,6 +2281,7 @@ class ProviderAuthSession(TypedDict, total=False):
     available_auth_modes: Required[list[str]]
     expires_at: Required[str]
     provider: Required["ProviderName"]
+    redirect_url: NotRequired[str]
     status: Required[str]
     switchable: Required[bool]
 
@@ -2190,6 +2354,68 @@ class QRAuthCheckPayload(  # type: ignore[call-arg, unused-ignore]
     public_key: NotRequired["FreeFormObject"]
     qr_code: NotRequired[str]
     type: NotRequired[str]
+
+
+class QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired["QuotedMessageConversation"]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["QuotedMessageSender"]
+    text: NotRequired[str]
+
+
+class QuotedMessageAttachment(TypedDict, total=False):
+    description: NotRequired[str]
+    duration_ms: NotRequired[int]
+    id: NotRequired[str]
+    metadata: NotRequired["QuotedMessageDimensions"]
+    mimetype: NotRequired[str]
+    size: NotRequired[int]
+    thumbnail_url: NotRequired["MessageLinkPreviewHTTPURL"]
+    title: NotRequired[str]
+    type: Required[Literal["image", "video", "audio", "document"]]
+    url: NotRequired["MessageLinkPreviewHTTPURL"]
+
+
+class QuotedMessageConversation(TypedDict, total=False):
+    id: Required[str]
+    type: Required["ConversationType"]
+
+
+class QuotedMessageDimensions(TypedDict, total=False):
+    height: NotRequired[int]
+    width: NotRequired[int]
+
+
+class QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class QuotedMessageWebhookEventVariant1(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    account_id: Required[str]
+    data: Required["_QuotedMessageWebhookEventVariant1Data"]
+    id: Required[str]
+    occurred_at: Required[str]
+    provider: Required[Literal["whatsapp"]]
+    type: Required[Literal["message.received", "message.updated"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class QuotedMessageWebhookEventVariant2(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    account_id: Required[str]
+    data: Required["_QuotedMessageWebhookEventVariant2Data"]
+    id: Required[str]
+    occurred_at: Required[str]
+    provider: Required[Literal["whatsapp"]]
+    type: Required[Literal["conversation.history"]]
 
 
 class ReceivedContactCard(TypedDict, total=False):
@@ -2286,6 +2512,7 @@ SessionImportRequest = TypedDict(
     "SessionImportRequest",
     {
         "session_url": NotRequired[str],
+        "tiktok": NotRequired["TikTokSessionImportParams"],
         "whatsapp-protocol": NotRequired["WhatsAppProtocolSessionImportParams"],
     },
     total=False,
@@ -2360,6 +2587,42 @@ class TextMessagePayload(TypedDict, total=False):
     type: Required[Literal["text"]]
 
 
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class TikTokSessionCookie(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    domain: Required[str]
+    expires: NotRequired[float]
+    http_only: NotRequired[bool]
+    name: Required[str]
+    path: Required[str]
+    same_site: NotRequired[str]
+    secure: NotRequired[bool]
+    value: Required[str]
+
+
+class TikTokSessionImportParams(TypedDict, total=False):
+    cookies: Required[list["TikTokSessionCookie"]]
+    user_id: NotRequired[str]
+
+
+class TikTokSharedPostMessage(TypedDict, total=False):
+    shared_post: Required["_TikTokSharedPostMessageSharedPost"]
+    type: Required[Literal["shared_post"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class TikTokSharedPostReceivedWebhookEvent(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    account_id: Required[str]
+    data: Required["_TikTokSharedPostReceivedWebhookEventData"]
+    id: Required[str]
+    occurred_at: Required[str]
+    provider: Required[Literal["tiktok"]]
+    type: Required[Literal["message.received"]]
+
+
 class WebhookEndpoint(TypedDict, total=False):
     account_id: NotRequired[str]
     id: Required[str]
@@ -2395,6 +2658,18 @@ class WhatsAppContactCreateOptions(TypedDict, total=False):
 
 
 WhatsAppDeviceID: TypeAlias = int
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class WhatsAppGroupMentionAllWebhookEvent(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    account_id: Required[str]
+    data: Required["_WhatsAppGroupMentionAllWebhookEventData"]
+    id: Required[str]
+    occurred_at: Required[str]
+    provider: Required[Literal["whatsapp"]]
+    type: Required[Literal["message.received", "message.updated"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -2562,6 +2837,86 @@ class _CallMessageWebhookEventData(TypedDict, total=False):
     sender: NotRequired["__CallMessageWebhookEventDataSender"]
 
 
+_ContactUpdateReferenceAvatarUrlVariant1: TypeAlias = Literal[""]
+
+
+_ContactUpdateReferenceAvatarUrlVariant2: TypeAlias = str
+
+
+class _ContactUpdatedDataVariant1Contact(TypedDict, total=False):
+    address_book: Required["ContactAddressBook"]
+    avatar_url: NotRequired[Never]
+    conversation_id: NotRequired[str]
+    id: Required[str]
+    note: NotRequired[Never]
+    push_name: NotRequired[Never]
+
+
+class _ContactUpdatedDataVariant1Event(TypedDict, total=False):
+    changed_at: NotRequired[str]
+    changed_fields: Required[
+        list[
+            Literal[
+                "address_book.full_name",
+                "address_book.first_name",
+                "push_name",
+                "avatar_url",
+                "note",
+            ]
+        ]
+    ]
+    kind: Required[Literal["contact_updated"]]
+    source: Required[Literal["address_book", "full_sync"]]
+
+
+class _ContactUpdatedDataVariant2Contact(TypedDict, total=False):
+    address_book: NotRequired[Never]
+    avatar_url: NotRequired[Never]
+    conversation_id: NotRequired[str]
+    id: Required[str]
+    note: NotRequired[Never]
+    push_name: Required[str]
+
+
+class _ContactUpdatedDataVariant2Event(TypedDict, total=False):
+    changed_at: NotRequired[str]
+    changed_fields: Required[list[Literal["push_name"]]]
+    kind: Required[Literal["contact_updated"]]
+    source: Required[Literal["push_name"]]
+
+
+class _ContactUpdatedDataVariant3Contact(TypedDict, total=False):
+    address_book: NotRequired[Never]
+    avatar_url: Required["__ContactUpdatedDataVariant3ContactAvatarUrl"]
+    conversation_id: NotRequired[str]
+    id: Required[str]
+    note: NotRequired[Never]
+    push_name: NotRequired[Never]
+
+
+class _ContactUpdatedDataVariant3Event(TypedDict, total=False):
+    changed_at: NotRequired[str]
+    changed_fields: Required[list[Literal["avatar_url"]]]
+    kind: Required[Literal["contact_updated"]]
+    source: Required[Literal["avatar_change"]]
+
+
+class _ContactUpdatedDataVariant4Contact(TypedDict, total=False):
+    address_book: NotRequired[Never]
+    avatar_url: NotRequired[Never]
+    conversation_id: NotRequired[str]
+    id: Required[str]
+    note: Required[str]
+    push_name: NotRequired[Never]
+
+
+class _ContactUpdatedDataVariant4Event(TypedDict, total=False):
+    changed_at: Required[str]
+    changed_fields: Required[list[Literal["note"]]]
+    kind: Required[Literal["contact_updated"]]
+    source: Required[Literal["note"]]
+
+
 class _ConversationDisappearingMessagesUpdatedWebhookEventData(TypedDict, total=False):
     account: NotRequired["ConversationStateAccount"]
     actor: NotRequired["ConversationStateActor"]
@@ -2577,6 +2932,17 @@ class _ConversationExtra(  # type: ignore[call-arg, unused-ignore]
     is_announcement_group: NotRequired[bool]
 
 
+class _ConversationHistoryRequestBeforeVariant1(TypedDict, total=False):
+    cursor: NotRequired[Never]
+    direction: Required[Literal["inbound", "outbound"]]
+    message_id: Required[str]
+    sent_at: Required[str]
+
+
+class _ConversationHistoryRequestBeforeVariant2(TypedDict, total=False):
+    cursor: Required[str]
+
+
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
 class _ConversationHistoryWebhookEventData(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
@@ -2589,6 +2955,13 @@ class _ConversationHistoryWebhookEventData(  # type: ignore[call-arg, unused-ign
 class _CreateCallRequestTo(TypedDict, total=False):
     id: Required[str]
     type: Required["ConversationType"]
+
+
+class _DeleteConversationRequestBodyProviderData(TypedDict, total=False):
+    last_message_direction: Required[Literal["inbound", "outbound"]]
+    last_message_id: Required[str]
+    last_message_sender_id: NotRequired[str]
+    last_message_sent_at: Required[str]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -2638,6 +3011,11 @@ class _GroupExtra(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
 ):
     is_announcement_group: NotRequired[bool]
+
+
+class _GroupInviteMessagePayloadGroupInvite(TypedDict, total=False):
+    group_id: Required[str]
+    preview_size: NotRequired[Literal["small", "large"]]
 
 
 class _GroupSettingsUpdatedWebhookEventData(TypedDict, total=False):
@@ -2732,7 +3110,7 @@ class _MessageInteractiveHeaderVariant2Attachment(TypedDict, total=False):
     size: NotRequired[int]
     thumbnail_url: NotRequired["MessageCommerceHTTPURL"]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired["MessageCommerceHTTPURL"]
 
 
@@ -2746,7 +3124,7 @@ class _MessageInteractiveHeaderVariant3Attachment(TypedDict, total=False):
     size: NotRequired[int]
     thumbnail_url: NotRequired["MessageCommerceHTTPURL"]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired["MessageCommerceHTTPURL"]
 
 
@@ -2760,7 +3138,7 @@ class _MessageInteractiveHeaderVariant4Attachment(TypedDict, total=False):
     size: NotRequired[int]
     thumbnail_url: NotRequired["MessageCommerceHTTPURL"]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired["MessageCommerceHTTPURL"]
 
 
@@ -2920,6 +3298,34 @@ class _MessageLiveLocationUpdatedWebhookEventData(  # type: ignore[call-arg, unu
     messages: NotRequired[list["MessageWithOptionalReferral"]]
 
 
+class _MessagePayloadVariant11GroupInvite(TypedDict, total=False):
+    group_id: Required[str]
+    preview_size: NotRequired[Literal["small", "large"]]
+
+
+class _MessagePaymentOrder(TypedDict, total=False):
+    status: Required[str]
+
+
+class _MessagePaymentPixStaticCode(TypedDict, total=False):
+    key: Required[str]
+    key_type: NotRequired[str]
+    merchant_name: NotRequired[str]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class _MessagePaymentReceivedWebhookEventData(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    message: Required["__MessagePaymentReceivedWebhookEventDataMessage"]
+    messages: NotRequired[list["MessageWithOptionalReferral"]]
+
+
+class _MessagePaymentTotalAmount(TypedDict, total=False):
+    offset: Required[int]
+    value: Required[int]
+
+
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
 class _MessagePinUpdatedWebhookEventData(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
@@ -2937,6 +3343,15 @@ class _MessagePollHistoryWebhookEventData(  # type: ignore[call-arg, unused-igno
 ):
     message: NotRequired["__MessagePollHistoryWebhookEventDataMessage"]
     messages: Required[list["MessageWithOptionalPoll"]]
+
+
+class _MessagePollMessageQuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired["__MessagePollMessageQuotedMessageConversation"]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["__MessagePollMessageQuotedMessageSender"]
+    text: NotRequired[str]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3155,6 +3570,15 @@ class _MessageWithOptionalLinkPreviewVariant5Order(TypedDict, total=False):
     total: NotRequired["__MessageWithOptionalLinkPreviewVariant5OrderTotal"]
 
 
+class _MessageWithOptionalPollVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired["__MessageWithOptionalPollVariant1QuotedMessageConversation"]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["__MessageWithOptionalPollVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class _MessageWithOptionalPollVariant3InteractiveVariant1(TypedDict, total=False):
     body: NotRequired[str]
     buttons: NotRequired[list["MessageInteractiveButton"]]
@@ -3236,10 +3660,40 @@ _ProviderAuthSessionAuthPayload: TypeAlias = dict[str, JsonValue]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class _QuotedMessageWebhookEventVariant1Data(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    message: Required["__QuotedMessageWebhookEventVariant1DataMessage"]
+    messages: NotRequired[list["MessageWithOptionalQuotedMessage"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class _QuotedMessageWebhookEventVariant2Data(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    message: NotRequired["__QuotedMessageWebhookEventVariant2DataMessage"]
+    messages: Required[list["MessageWithOptionalQuotedMessage"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
 class _StartCodeAuthDataAuthPayload(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
 ):
     type: NotRequired[str]
+
+
+class _TikTokSharedPostMessageSharedPost(TypedDict, total=False):
+    cover_url: NotRequired[str]
+    post_id: Required[str]
+    video_url: NotRequired[str]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class _TikTokSharedPostReceivedWebhookEventData(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    message: Required["__TikTokSharedPostReceivedWebhookEventDataMessage"]
+    messages: NotRequired[list["MessageWithOptionalReferral"]]
 
 
 class _WhatsAppAccountAuthFailedWebhookEventData(TypedDict, total=False):
@@ -3248,6 +3702,14 @@ class _WhatsAppAccountAuthFailedWebhookEventData(TypedDict, total=False):
     event: Required["__WhatsAppAccountAuthFailedWebhookEventDataEvent"]
     last_error: NotRequired[str]
     runtime_status: Required[Literal["disconnected"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class _WhatsAppGroupMentionAllWebhookEventData(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    conversation: Required["__WhatsAppGroupMentionAllWebhookEventDataConversation"]
+    message: Required["__WhatsAppGroupMentionAllWebhookEventDataMessage"]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3298,10 +3760,10 @@ class __CallEndedWebhookEventDataVariant2Call(TypedDict, total=False):
 
 
 class __CallIncomingWebhookEventDataCall(TypedDict, total=False):
-    direction: Required[Literal["inbound", "outbound"]]
+    direction: Required[Literal["inbound"]]
     id: Required[str]
     media_type: Required[Literal["voice", "video"]]
-    state: Required[Literal["ringing", "active", "ended"]]
+    state: Required[Literal["ringing"]]
 
 
 class __CallMessageReceivedWebhookEventDataAccount(TypedDict, total=False):
@@ -3372,6 +3834,12 @@ class __CallMessageWebhookEventDataEvent(TypedDict, total=False):
 class __CallMessageWebhookEventDataSender(TypedDict, total=False):
     id: Required[str]
     type: NotRequired[Literal["user"]]
+
+
+__ContactUpdatedDataVariant3ContactAvatarUrlVariant1: TypeAlias = Literal[""]
+
+
+__ContactUpdatedDataVariant3ContactAvatarUrlVariant2: TypeAlias = str
 
 
 class __ConversationHistoryWebhookEventDataConversation(TypedDict, total=False):
@@ -3462,8 +3930,11 @@ class __MessageCommerceHistoryWebhookEventDataMessageVariant1(  # type: ignore[c
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required["___MessageCommerceHistoryWebhookEventDataMessageVariant1Product"]
+    quoted_message: NotRequired[
+        "___MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceHistoryWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3473,8 +3944,11 @@ class __MessageCommerceHistoryWebhookEventDataMessageVariant2(  # type: ignore[c
     id: NotRequired[str]
     order: Required["___MessageCommerceHistoryWebhookEventDataMessageVariant2Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceHistoryWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3484,6 +3958,9 @@ class __MessageCommerceHistoryWebhookEventDataMessageVariant3(  # type: ignore[c
     id: NotRequired[str]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceHistoryWebhookEventDataMessageVariant3Referral"]
     type: NotRequired[JsonValue]
 
@@ -3495,8 +3972,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant1(  # type: ignore[
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required["___MessageCommerceReceivedWebhookEventDataMessageVariant1Product"]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3506,8 +3986,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant2(  # type: ignore[
     id: NotRequired[str]
     order: Required[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3517,8 +4000,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant3(  # type: ignore[
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3528,8 +4014,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant4(  # type: ignore[
     id: NotRequired[str]
     order: Required[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3539,8 +4028,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant5(  # type: ignore[
     id: NotRequired[str]
     order: Required["___MessageCommerceReceivedWebhookEventDataMessageVariant5Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3550,8 +4042,11 @@ class __MessageCommerceReceivedWebhookEventDataMessageVariant6(  # type: ignore[
     id: NotRequired[str]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceReceivedWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3561,8 +4056,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant1(  # type: ignore[c
     id: Required[str]
     order: NotRequired[Never]
     product: Required["___MessageCommerceUpdatedWebhookEventDataMessageVariant1Product"]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3572,8 +4070,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant2(  # type: ignore[c
     id: Required[str]
     order: Required[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3583,8 +4084,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant3(  # type: ignore[c
     id: Required[str]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3594,8 +4098,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant4(  # type: ignore[c
     id: Required[str]
     order: Required[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3605,8 +4112,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant5(  # type: ignore[c
     id: Required[str]
     order: Required["___MessageCommerceUpdatedWebhookEventDataMessageVariant5Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3616,8 +4126,11 @@ class __MessageCommerceUpdatedWebhookEventDataMessageVariant6(  # type: ignore[c
     id: Required[str]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageCommerceUpdatedWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 class __MessageCommerceVariant1ProductPrice(TypedDict, total=False):
@@ -3637,8 +4150,9 @@ class __MessageCommerceWebhookEventDataMessageVariant1(  # type: ignore[call-arg
     id: NotRequired[str]
     order: NotRequired[Never]
     product: Required["___MessageCommerceWebhookEventDataMessageVariant1Product"]
+    quoted_message: NotRequired["___MessageCommerceWebhookEventDataMessageVariant1QuotedMessage"]
     referral: NotRequired["___MessageCommerceWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3648,8 +4162,9 @@ class __MessageCommerceWebhookEventDataMessageVariant2(  # type: ignore[call-arg
     id: NotRequired[str]
     order: Required["___MessageCommerceWebhookEventDataMessageVariant2Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageCommerceWebhookEventDataMessageVariant2QuotedMessage"]
     referral: NotRequired["___MessageCommerceWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3659,6 +4174,7 @@ class __MessageCommerceWebhookEventDataMessageVariant3(  # type: ignore[call-arg
     id: NotRequired[str]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageCommerceWebhookEventDataMessageVariant3QuotedMessage"]
     referral: NotRequired["___MessageCommerceWebhookEventDataMessageVariant3Referral"]
     type: NotRequired[JsonValue]
 
@@ -3669,6 +4185,7 @@ class __MessageContactCardsReceivedWebhookEventDataMessageVariant1(  # type: ign
 ):
     contacts: Required[list["ReceivedContactCard"]]
     id: NotRequired[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     text: Required[str]
     type: NotRequired[Literal["contact"]]
@@ -3680,6 +4197,7 @@ class __MessageContactCardsReceivedWebhookEventDataMessageVariant2(  # type: ign
 ):
     contacts: Required[list["ReceivedContactCard"]]
     id: Required[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     reply_token: NotRequired[Never]
     text: NotRequired[Never]
@@ -3718,8 +4236,11 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant1(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveHistoryWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3733,8 +4254,11 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant2(  # type: ignor
     ]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveHistoryWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3746,8 +4270,11 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant3(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["___MessageInteractiveHistoryWebhookEventDataMessageVariant3Product"]
+    quoted_message: NotRequired[
+        "___MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveHistoryWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3759,8 +4286,11 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant4(  # type: ignor
     interactive_response: NotRequired[Never]
     order: Required["___MessageInteractiveHistoryWebhookEventDataMessageVariant4Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveHistoryWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3772,6 +4302,9 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant5(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveHistoryWebhookEventDataMessageVariant5Referral"]
     type: NotRequired[JsonValue]
 
@@ -3779,7 +4312,7 @@ class __MessageInteractiveHistoryWebhookEventDataMessageVariant5(  # type: ignor
 class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2(TypedDict, total=False):
@@ -3787,7 +4320,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3(TypedDict, total=False):
@@ -3795,7 +4328,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant4(TypedDict, total=False):
@@ -3803,13 +4336,13 @@ class __MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant4(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant2(TypedDict, total=False):
@@ -3817,7 +4350,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant2(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant3(TypedDict, total=False):
@@ -3825,7 +4358,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant3(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant4(TypedDict, total=False):
@@ -3833,13 +4366,13 @@ class __MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant4(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant2(TypedDict, total=False):
@@ -3847,7 +4380,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant2(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant3(TypedDict, total=False):
@@ -3855,7 +4388,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant3(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant4(TypedDict, total=False):
@@ -3863,13 +4396,13 @@ class __MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant4(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2(TypedDict, total=False):
@@ -3877,7 +4410,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3(TypedDict, total=False):
@@ -3885,7 +4418,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4(TypedDict, total=False):
@@ -3893,7 +4426,7 @@ class __MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4(Typed
         "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3905,8 +4438,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant1(  # type: igno
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3918,8 +4454,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant10(  # type: ign
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant10Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3931,8 +4470,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant2(  # type: igno
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3944,6 +4486,9 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant3(  # type: igno
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant3Referral"]
     type: Required[Literal["product"]]
 
@@ -3957,6 +4502,9 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant4(  # type: igno
     interactive_response: NotRequired[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant4Referral"]
     type: Required[Literal["order"]]
 
@@ -3970,8 +4518,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant5(  # type: igno
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3983,8 +4534,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant6(  # type: igno
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -3998,8 +4552,11 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant7(  # type: igno
     ]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant7Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4011,6 +4568,9 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant8(  # type: igno
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant8Referral"]
     type: Required[Literal["product"]]
 
@@ -4024,6 +4584,9 @@ class __MessageInteractiveReceivedWebhookEventDataMessageVariant9(  # type: igno
     interactive_response: Required[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveReceivedWebhookEventDataMessageVariant9Referral"]
     type: Required[Literal["order"]]
 
@@ -4037,8 +4600,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant1(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4050,8 +4616,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant10(  # type: igno
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant10Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4063,8 +4632,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant2(  # type: ignor
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4076,6 +4648,9 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant3(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant3Referral"]
     type: Required[Literal["product"]]
 
@@ -4089,6 +4664,9 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant4(  # type: ignor
     interactive_response: NotRequired[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant4Referral"]
     type: Required[Literal["order"]]
 
@@ -4102,8 +4680,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant5(  # type: ignor
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4115,8 +4696,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant6(  # type: ignor
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4130,8 +4714,11 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant7(  # type: ignor
     ]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant7Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4143,6 +4730,9 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant8(  # type: ignor
     interactive_response: Required[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant8Referral"]
     type: Required[Literal["product"]]
 
@@ -4156,6 +4746,9 @@ class __MessageInteractiveUpdatedWebhookEventDataMessageVariant9(  # type: ignor
     interactive_response: Required[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessage"
+    ]
     referral: NotRequired["___MessageInteractiveUpdatedWebhookEventDataMessageVariant9Referral"]
     type: Required[Literal["order"]]
 
@@ -4169,8 +4762,9 @@ class __MessageInteractiveWebhookEventDataMessageVariant1(  # type: ignore[call-
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant1QuotedMessage"]
     referral: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant1Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4184,8 +4778,9 @@ class __MessageInteractiveWebhookEventDataMessageVariant2(  # type: ignore[call-
     ]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant2QuotedMessage"]
     referral: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4197,8 +4792,9 @@ class __MessageInteractiveWebhookEventDataMessageVariant3(  # type: ignore[call-
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["___MessageInteractiveWebhookEventDataMessageVariant3Product"]
+    quoted_message: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant3QuotedMessage"]
     referral: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4210,8 +4806,9 @@ class __MessageInteractiveWebhookEventDataMessageVariant4(  # type: ignore[call-
     interactive_response: NotRequired[Never]
     order: Required["___MessageInteractiveWebhookEventDataMessageVariant4Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant4QuotedMessage"]
     referral: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4223,6 +4820,7 @@ class __MessageInteractiveWebhookEventDataMessageVariant5(  # type: ignore[call-
     interactive_response: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant5QuotedMessage"]
     referral: NotRequired["___MessageInteractiveWebhookEventDataMessageVariant5Referral"]
     type: NotRequired[JsonValue]
 
@@ -4237,6 +4835,9 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant1(  # type: ignor
     link_preview: Required["MessageLinkPreview"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4252,8 +4853,11 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant2(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4268,8 +4872,11 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant3(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4282,8 +4889,11 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant4(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Product"]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4296,8 +4906,11 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant5(  # type: ignor
     link_preview: NotRequired[Never]
     order: Required["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4310,6 +4923,9 @@ class __MessageLinkPreviewHistoryWebhookEventDataMessageVariant6(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6Referral"]
     type: NotRequired[JsonValue]
 
@@ -4326,6 +4942,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant1(  # type: igno
     ]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4341,6 +4960,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant2(  # type: igno
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive"]]
@@ -4356,6 +4978,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant3(  # type: igno
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive_response"]]
@@ -4371,6 +4996,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant4(  # type: igno
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4Referral"]
     text: NotRequired[str]
     type: Required[Literal["product"]]
@@ -4386,6 +5014,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant5(  # type: igno
     link_preview: Required[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5Referral"]
     text: NotRequired[str]
     type: Required[Literal["order"]]
@@ -4401,6 +5032,9 @@ class __MessageLinkPreviewReceivedWebhookEventDataMessageVariant6(  # type: igno
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4416,6 +5050,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1(  # type: ignor
     link_preview: Required["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreview"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4431,6 +5068,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant10(  # type: igno
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant10Referral"]
     text: NotRequired[str]
     type: Required[Literal["product"]]
@@ -4446,6 +5084,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant11(  # type: igno
     link_preview: NotRequired[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant11Referral"]
     text: NotRequired[str]
     type: Required[Literal["order"]]
@@ -4461,6 +5100,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant12(  # type: igno
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant12Referral"]
     text: NotRequired[str]
     type: Required[Literal["text"]]
@@ -4476,6 +5116,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2(  # type: ignor
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive"]]
@@ -4491,6 +5134,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3(  # type: ignor
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive_response"]]
@@ -4506,6 +5152,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4(  # type: ignor
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: Required[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4Referral"]
     text: NotRequired[str]
     type: Required[Literal["product"]]
@@ -4521,6 +5170,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5(  # type: ignor
     link_preview: Required[Never]
     order: Required[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5Referral"]
     text: NotRequired[str]
     type: Required[Literal["order"]]
@@ -4536,6 +5188,9 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6(  # type: ignor
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4551,6 +5206,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant7(  # type: ignor
     link_preview: Required[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant7Referral"]
     text: NotRequired[str]
     type: Required[str]
@@ -4566,6 +5222,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant8(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant8Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive"]]
@@ -4581,6 +5238,7 @@ class __MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9(  # type: ignor
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9Referral"]
     text: NotRequired[str]
     type: Required[Literal["interactive_response"]]
@@ -4596,6 +5254,7 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant1(  # type: ignore[call-
     link_preview: Required["MessageLinkPreview"]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant1Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4611,8 +5270,9 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant2(  # type: ignore[call-
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant2Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4627,8 +5287,9 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant3(  # type: ignore[call-
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4641,8 +5302,9 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant4(  # type: ignore[call-
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: Required["___MessageLinkPreviewWebhookEventDataMessageVariant4Product"]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4655,8 +5317,9 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant5(  # type: ignore[call-
     link_preview: NotRequired[Never]
     order: Required["___MessageLinkPreviewWebhookEventDataMessageVariant5Order"]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4669,6 +5332,7 @@ class __MessageLinkPreviewWebhookEventDataMessageVariant6(  # type: ignore[call-
     link_preview: NotRequired[Never]
     order: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessage"]
     referral: NotRequired["___MessageLinkPreviewWebhookEventDataMessageVariant6Referral"]
     type: NotRequired[JsonValue]
 
@@ -4683,6 +5347,7 @@ class __MessageLiveLocationReceivedWebhookEventDataMessage(  # type: ignore[call
     latitude: NotRequired[Never]
     location: NotRequired[Never]
     longitude: NotRequired[Never]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: NotRequired["MessageReferral"]
     reply_token: NotRequired[Never]
     text: NotRequired[Never]
@@ -4706,6 +5371,19 @@ class __MessageLiveLocationUpdatedWebhookEventDataMessage(  # type: ignore[call-
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __MessagePaymentReceivedWebhookEventDataMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: Required[str]
+    payment: Required["MessagePayment"]
+    quoted_message: NotRequired["QuotedMessage"]
+    referral: NotRequired["MessageReferral"]
+    reply_token: NotRequired[Never]
+    text: Required[str]
+    type: Required[Literal["payment"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
 class __MessagePinUpdatedWebhookEventDataConversation(  # type: ignore[call-arg, unused-ignore]
     TypedDict, total=False, extra_items=JsonValue
 ):
@@ -4713,11 +5391,15 @@ class __MessagePinUpdatedWebhookEventDataConversation(  # type: ignore[call-arg,
     type: Required[Literal["user", "group", "channel"]]
 
 
-class __MessagePollHistoryWebhookEventDataMessageVariant1(TypedDict, total=False):
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __MessagePollHistoryWebhookEventDataMessageVariant1(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: Required[str]
     mentions: NotRequired[list["Mention"]]
     poll: Required["MessagePoll"]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant1Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4737,6 +5419,7 @@ class __MessagePollHistoryWebhookEventDataMessageVariant2(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant2Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -4754,8 +5437,9 @@ class __MessagePollHistoryWebhookEventDataMessageVariant3(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4772,8 +5456,9 @@ class __MessagePollHistoryWebhookEventDataMessageVariant4(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4788,8 +5473,9 @@ class __MessagePollHistoryWebhookEventDataMessageVariant5(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: Required["___MessagePollHistoryWebhookEventDataMessageVariant5Product"]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4804,8 +5490,9 @@ class __MessagePollHistoryWebhookEventDataMessageVariant6(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -4820,15 +5507,33 @@ class __MessagePollHistoryWebhookEventDataMessageVariant7(  # type: ignore[call-
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessage"]
     referral: NotRequired["___MessagePollHistoryWebhookEventDataMessageVariant7Referral"]
     type: NotRequired[JsonValue]
 
 
-class __MessagePollReceivedWebhookEventDataMessageVariant1(TypedDict, total=False):
+class __MessagePollMessageQuotedMessageConversation(TypedDict, total=False):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class __MessagePollMessageQuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __MessagePollReceivedWebhookEventDataMessageVariant1(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: Required[str]
     mentions: NotRequired[list["Mention"]]
     poll: Required["___MessagePollReceivedWebhookEventDataMessageVariant1Poll"]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant1Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant1Sender"]
@@ -4850,6 +5555,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant2(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant2Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4872,6 +5580,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant3(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant3Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4895,6 +5606,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant4(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant4Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4916,6 +5630,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant5(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: Required["___MessagePollReceivedWebhookEventDataMessageVariant5Product"]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant5Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4937,6 +5654,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant6(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant6Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4958,6 +5678,9 @@ class __MessagePollReceivedWebhookEventDataMessageVariant7(  # type: ignore[call
     poll: Required[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired[
+        "___MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessage"
+    ]
     referral: NotRequired["___MessagePollReceivedWebhookEventDataMessageVariant7Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4965,11 +5688,15 @@ class __MessagePollReceivedWebhookEventDataMessageVariant7(  # type: ignore[call
     type: Required[Literal["poll"]]
 
 
-class __MessagePollWebhookEventDataMessageVariant1(TypedDict, total=False):
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __MessagePollWebhookEventDataMessageVariant1(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
     direction: NotRequired[Literal["inbound", "outbound"]]
     id: Required[str]
     mentions: NotRequired[list["Mention"]]
     poll: Required["MessagePoll"]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant1QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant1Referral"]
     reply_to_message_id: NotRequired[str]
     sender: NotRequired["ConversationStateActor"]
@@ -4989,6 +5716,7 @@ class __MessagePollWebhookEventDataMessageVariant2(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant2QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant2Referral"]
     text: NotRequired[str]
     type: Required[Literal["link_preview"]]
@@ -5006,8 +5734,9 @@ class __MessagePollWebhookEventDataMessageVariant3(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant3QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant3Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -5024,8 +5753,9 @@ class __MessagePollWebhookEventDataMessageVariant4(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant4QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant4Referral"]
-    type: Required[Literal["interactive", "interactive_response"]]
+    type: Required[Literal["interactive_response"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -5040,8 +5770,9 @@ class __MessagePollWebhookEventDataMessageVariant5(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: Required["___MessagePollWebhookEventDataMessageVariant5Product"]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant5QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant5Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["product"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -5056,8 +5787,9 @@ class __MessagePollWebhookEventDataMessageVariant6(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant6QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant6Referral"]
-    type: Required[Literal["product", "order"]]
+    type: Required[Literal["order"]]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -5072,6 +5804,7 @@ class __MessagePollWebhookEventDataMessageVariant7(  # type: ignore[call-arg, un
     poll: NotRequired[Never]
     poll_vote: NotRequired[Never]
     product: NotRequired[Never]
+    quoted_message: NotRequired["___MessagePollWebhookEventDataMessageVariant7QuotedMessage"]
     referral: NotRequired["___MessagePollWebhookEventDataMessageVariant7Referral"]
     type: NotRequired[JsonValue]
 
@@ -5081,6 +5814,7 @@ class __MessageReferralReceivedWebhookEventDataMessage(  # type: ignore[call-arg
     TypedDict, total=False, extra_items=JsonValue
 ):
     id: NotRequired[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: Required["___MessageReferralReceivedWebhookEventDataMessageReferral"]
 
 
@@ -5089,6 +5823,7 @@ class __MessageReferralUpdatedWebhookEventDataMessage(  # type: ignore[call-arg,
     TypedDict, total=False, extra_items=JsonValue
 ):
     id: Required[str]
+    quoted_message: NotRequired["QuotedMessage"]
     referral: Required["___MessageReferralUpdatedWebhookEventDataMessageReferral"]
 
 
@@ -5107,7 +5842,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant2(
@@ -5117,7 +5852,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant2(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant3(
@@ -5127,7 +5862,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant3(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant4(
@@ -5137,7 +5872,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant4(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant1(
@@ -5145,7 +5880,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant2(
@@ -5155,7 +5890,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant2(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant3(
@@ -5165,7 +5900,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant3(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant4(
@@ -5175,7 +5910,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant4(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant1(
@@ -5183,7 +5918,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant2(
@@ -5193,7 +5928,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant2(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant3(
@@ -5203,7 +5938,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant3(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant4(
@@ -5213,7 +5948,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant4(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant1(
@@ -5221,7 +5956,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant2(
@@ -5231,7 +5966,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant2(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant3(
@@ -5241,7 +5976,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant3(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant4(
@@ -5251,7 +5986,7 @@ class __MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant4(
         "___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalInteractiveVariant3ProductPrice(TypedDict, total=False):
@@ -5269,7 +6004,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant2(
@@ -5279,7 +6014,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant2(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant3(
@@ -5289,7 +6024,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant3(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant4(
@@ -5299,7 +6034,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant4(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant1(
@@ -5307,7 +6042,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant2(
@@ -5317,7 +6052,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant2(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant3(
@@ -5327,7 +6062,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant3(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant4(
@@ -5337,7 +6072,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant4(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant1(
@@ -5345,7 +6080,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant2(
@@ -5355,7 +6090,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant2(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant3(
@@ -5365,7 +6100,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant3(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant4(
@@ -5375,7 +6110,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant4(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant1(
@@ -5383,7 +6118,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant1(
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant2(
@@ -5393,7 +6128,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant2(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant3(
@@ -5403,7 +6138,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant3(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant4(
@@ -5413,7 +6148,7 @@ class __MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant4(
         "___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalLinkPreviewVariant4ProductPrice(TypedDict, total=False):
@@ -5426,10 +6161,21 @@ class __MessageWithOptionalLinkPreviewVariant5OrderTotal(TypedDict, total=False)
     currency: NotRequired[str]
 
 
+class __MessageWithOptionalPollVariant1QuotedMessageConversation(TypedDict, total=False):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class __MessageWithOptionalPollVariant1QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant2(TypedDict, total=False):
@@ -5437,7 +6183,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant2(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant3(TypedDict, total=False):
@@ -5445,7 +6191,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant3(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant4(TypedDict, total=False):
@@ -5453,13 +6199,13 @@ class __MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant4(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant2(TypedDict, total=False):
@@ -5467,7 +6213,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant2(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant3(TypedDict, total=False):
@@ -5475,7 +6221,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant3(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant4(TypedDict, total=False):
@@ -5483,13 +6229,13 @@ class __MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant4(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant2(TypedDict, total=False):
@@ -5497,7 +6243,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant2(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant3(TypedDict, total=False):
@@ -5505,7 +6251,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant3(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant4(TypedDict, total=False):
@@ -5513,13 +6259,13 @@ class __MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant4(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant1(TypedDict, total=False):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2(TypedDict, total=False):
@@ -5527,7 +6273,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3(TypedDict, total=False):
@@ -5535,7 +6281,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4(TypedDict, total=False):
@@ -5543,7 +6289,7 @@ class __MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4(TypedDi
         "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class __MessageWithOptionalPollVariant5ProductPrice(TypedDict, total=False):
@@ -5560,6 +6306,35 @@ class __PostCommentCreatedWebhookEventDataAccount(TypedDict, total=False):
     provider_account_ref: Required[str]
 
 
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __QuotedMessageWebhookEventVariant1DataMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: NotRequired[str]
+    quoted_message: Required["___QuotedMessageWebhookEventVariant1DataMessageQuotedMessage"]
+    referral: NotRequired["MessageReferral"]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __QuotedMessageWebhookEventVariant2DataMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: NotRequired[str]
+    quoted_message: NotRequired["___QuotedMessageWebhookEventVariant2DataMessageQuotedMessage"]
+    referral: NotRequired["MessageReferral"]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __TikTokSharedPostReceivedWebhookEventDataMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: NotRequired[str]
+    quoted_message: NotRequired["QuotedMessage"]
+    referral: NotRequired["MessageReferral"]
+    shared_post: Required["___TikTokSharedPostReceivedWebhookEventDataMessageSharedPost"]
+    type: Required[Literal["shared_post"]]
+
+
 class __WhatsAppAccountAuthFailedWebhookEventDataError(TypedDict, total=False):
     code: Required[Literal["account_auth_failed", "account_logged_out", "account_restricted"]]
     message: Required[str]
@@ -5570,6 +6345,22 @@ class __WhatsAppAccountAuthFailedWebhookEventDataEvent(TypedDict, total=False):
     auth_status: Required[Literal["failed"]]
     kind: Required[Literal["account_auth_status"]]
     runtime_status: Required[Literal["disconnected"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __WhatsAppGroupMentionAllWebhookEventDataConversation(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: Required[str]
+    type: Required[Literal["group"]]
+
+
+# mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
+class __WhatsAppGroupMentionAllWebhookEventDataMessage(  # type: ignore[call-arg, unused-ignore]
+    TypedDict, total=False, extra_items=JsonValue
+):
+    id: NotRequired[str]
+    mention_all: NotRequired[bool]
 
 
 # mypy 2.3 尚未识别 PEP 728；unused-ignore 避免 checker 升级后产生漂移。
@@ -5641,6 +6432,19 @@ class ___MessageCommerceHistoryWebhookEventDataMessageVariant1Product(TypedDict,
     url: NotRequired[str]
 
 
+class ___MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceHistoryWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5664,6 +6468,19 @@ class ___MessageCommerceHistoryWebhookEventDataMessageVariant2Order(TypedDict, t
     total: NotRequired["____MessageCommerceHistoryWebhookEventDataMessageVariant2OrderTotal"]
 
 
+class ___MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceHistoryWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5676,6 +6493,19 @@ class ___MessageCommerceHistoryWebhookEventDataMessageVariant2Referral(TypedDict
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceHistoryWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
@@ -5701,6 +6531,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant1Product(TypedDict
     url: NotRequired[str]
 
 
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5713,6 +6558,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant1Referral(TypedDic
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -5729,6 +6589,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant2Referral(TypedDic
     title: NotRequired[str]
 
 
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5741,6 +6616,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant3Referral(TypedDic
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -5766,6 +6656,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant5Order(TypedDict, 
     total: NotRequired["____MessageCommerceReceivedWebhookEventDataMessageVariant5OrderTotal"]
 
 
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5778,6 +6683,21 @@ class ___MessageCommerceReceivedWebhookEventDataMessageVariant5Referral(TypedDic
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceReceivedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -5803,6 +6723,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant1Product(TypedDict,
     url: NotRequired[str]
 
 
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5815,6 +6748,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant1Referral(TypedDict
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -5831,6 +6777,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant2Referral(TypedDict
     title: NotRequired[str]
 
 
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5843,6 +6802,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant3Referral(TypedDict
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -5868,6 +6840,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant5Order(TypedDict, t
     total: NotRequired["____MessageCommerceUpdatedWebhookEventDataMessageVariant5OrderTotal"]
 
 
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5880,6 +6865,19 @@ class ___MessageCommerceUpdatedWebhookEventDataMessageVariant5Referral(TypedDict
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceUpdatedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -5905,6 +6903,17 @@ class ___MessageCommerceWebhookEventDataMessageVariant1Product(TypedDict, total=
     url: NotRequired[str]
 
 
+class ___MessageCommerceWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5928,6 +6937,17 @@ class ___MessageCommerceWebhookEventDataMessageVariant2Order(TypedDict, total=Fa
     total: NotRequired["____MessageCommerceWebhookEventDataMessageVariant2OrderTotal"]
 
 
+class ___MessageCommerceWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageCommerceWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -5940,6 +6960,17 @@ class ___MessageCommerceWebhookEventDataMessageVariant2Referral(TypedDict, total
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageCommerceWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessageCommerceWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
@@ -6004,6 +7035,21 @@ class ___MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVari
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveHistoryWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6045,6 +7091,21 @@ class ___MessageInteractiveHistoryWebhookEventDataMessageVariant2InteractiveResp
     title: Required[str]
 
 
+class ___MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveHistoryWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6066,6 +7127,21 @@ class ___MessageInteractiveHistoryWebhookEventDataMessageVariant3Product(TypedDi
     price: NotRequired["____MessageInteractiveHistoryWebhookEventDataMessageVariant3ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveHistoryWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
@@ -6091,6 +7167,21 @@ class ___MessageInteractiveHistoryWebhookEventDataMessageVariant4Order(TypedDict
     total: NotRequired["____MessageInteractiveHistoryWebhookEventDataMessageVariant4OrderTotal"]
 
 
+class ___MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveHistoryWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6103,6 +7194,21 @@ class ___MessageInteractiveHistoryWebhookEventDataMessageVariant4Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveHistoryWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
@@ -6133,7 +7239,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -6151,7 +7257,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -6169,7 +7275,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant4Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -6187,7 +7293,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant2Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -6205,7 +7311,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant3Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -6223,7 +7329,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant2HeaderVariant4Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -6241,7 +7347,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant2Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -6259,7 +7365,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant3Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -6277,7 +7383,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant3HeaderVariant4Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -6295,7 +7401,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -6313,7 +7419,7 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -6331,8 +7437,23 @@ class ___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4Attac
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
+
+
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant10Referral(TypedDict, total=False):
@@ -6397,6 +7518,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVar
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6409,6 +7545,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant1Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -6425,6 +7576,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant2Referral(Typed
     title: NotRequired[str]
 
 
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6437,6 +7603,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant3Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -6453,6 +7634,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant4Referral(Typed
     title: NotRequired[str]
 
 
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6465,6 +7661,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant5Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -6508,6 +7719,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant7InteractiveRes
     title: Required[str]
 
 
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant7Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6520,6 +7746,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant7Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant8Referral(TypedDict, total=False):
@@ -6536,6 +7777,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant8Referral(Typed
     title: NotRequired[str]
 
 
+class ___MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveReceivedWebhookEventDataMessageVariant9Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6548,6 +7804,21 @@ class ___MessageInteractiveReceivedWebhookEventDataMessageVariant9Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant10Referral(TypedDict, total=False):
@@ -6612,6 +7883,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVari
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6624,6 +7910,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant1Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -6640,6 +7941,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant2Referral(TypedD
     title: NotRequired[str]
 
 
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6652,6 +7968,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant3Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -6668,6 +7999,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant4Referral(TypedD
     title: NotRequired[str]
 
 
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6680,6 +8026,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant5Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -6723,6 +8084,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant7InteractiveResp
     title: Required[str]
 
 
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant7Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6737,6 +8113,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant7Referral(TypedD
     title: NotRequired[str]
 
 
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant8Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6749,6 +8140,21 @@ class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant8Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveUpdatedWebhookEventDataMessageVariant9Referral(TypedDict, total=False):
@@ -6813,6 +8219,17 @@ class ___MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4(
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageInteractiveWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6854,6 +8271,17 @@ class ___MessageInteractiveWebhookEventDataMessageVariant2InteractiveResponseVar
     title: Required[str]
 
 
+class ___MessageInteractiveWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6875,6 +8303,17 @@ class ___MessageInteractiveWebhookEventDataMessageVariant3Product(TypedDict, tot
     price: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant3ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessageInteractiveWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessageInteractiveWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
@@ -6900,6 +8339,17 @@ class ___MessageInteractiveWebhookEventDataMessageVariant4Order(TypedDict, total
     total: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant4OrderTotal"]
 
 
+class ___MessageInteractiveWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6914,6 +8364,17 @@ class ___MessageInteractiveWebhookEventDataMessageVariant4Referral(TypedDict, to
     title: NotRequired[str]
 
 
+class ___MessageInteractiveWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageInteractiveWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -6926,6 +8387,21 @@ class ___MessageInteractiveWebhookEventDataMessageVariant5Referral(TypedDict, to
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
@@ -6990,6 +8466,21 @@ class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVari
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7031,6 +8522,21 @@ class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3InteractiveResp
     title: Required[str]
 
 
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7052,6 +8558,21 @@ class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Product(TypedDi
     price: NotRequired["____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -7077,6 +8598,21 @@ class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Order(TypedDict
     total: NotRequired["____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5OrderTotal"]
 
 
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7089,6 +8625,21 @@ class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -7120,6 +8671,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreview(
     url: Required["____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewUrl"]
 
 
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7132,6 +8698,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -7148,6 +8729,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2Referral(Typed
     title: NotRequired[str]
 
 
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7160,6 +8756,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -7176,6 +8787,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4Referral(Typed
     title: NotRequired[str]
 
 
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7188,6 +8814,21 @@ class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5Referral(Typed
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -7261,6 +8902,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreview(
     url: Required["____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewUrl"]
 
 
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7273,6 +8929,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -7289,6 +8960,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2Referral(TypedD
     title: NotRequired[str]
 
 
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7301,6 +8987,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -7317,6 +9018,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4Referral(TypedD
     title: NotRequired[str]
 
 
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageSender"
+    ]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7329,6 +9045,21 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessage(
+    TypedDict, total=False
+):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired[
+        "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageSender"
+    ]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -7385,6 +9116,17 @@ class ___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9Referral(TypedD
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
@@ -7449,6 +9191,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4(
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7490,6 +9243,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant3InteractiveResponseVar
     title: Required[str]
 
 
+class ___MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7511,6 +9275,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant4Product(TypedDict, tot
     price: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant4ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
@@ -7536,6 +9311,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant5Order(TypedDict, total
     total: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant5OrderTotal"]
 
 
+class ___MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessageLinkPreviewWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7548,6 +9334,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant5Referral(TypedDict, to
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessageLinkPreviewWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
@@ -7564,6 +9361,17 @@ class ___MessageLinkPreviewWebhookEventDataMessageVariant6Referral(TypedDict, to
     title: NotRequired[str]
 
 
+class ___MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollHistoryWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7576,6 +9384,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant1Referral(TypedDict, to
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollHistoryWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -7640,6 +9459,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4(
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollHistoryWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7681,6 +9511,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant4InteractiveResponseVar
     title: Required[str]
 
 
+class ___MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollHistoryWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7702,6 +9543,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant5Product(TypedDict, tot
     price: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant5ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollHistoryWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
@@ -7727,6 +9579,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant6Order(TypedDict, total
     total: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant6OrderTotal"]
 
 
+class ___MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollHistoryWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7739,6 +9602,17 @@ class ___MessagePollHistoryWebhookEventDataMessageVariant6Referral(TypedDict, to
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollHistoryWebhookEventDataMessageVariant7Referral(TypedDict, total=False):
@@ -7761,6 +9635,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant1Poll(TypedDict, total
     question: Required[str]
 
 
+class ___MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollReceivedWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7779,6 +9664,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant1Sender(TypedDict, tot
     id: Required[str]
     name: NotRequired[str]
     type: NotRequired[Literal["user"]]
+
+
+class ___MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollReceivedWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -7843,6 +9739,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4(
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollReceivedWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7884,6 +9791,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant4InteractiveResponseVa
     title: Required[str]
 
 
+class ___MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollReceivedWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7905,6 +9823,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant5Product(TypedDict, to
     price: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant5ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollReceivedWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
@@ -7930,6 +9859,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant6Order(TypedDict, tota
     total: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant6OrderTotal"]
 
 
+class ___MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollReceivedWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7942,6 +9882,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant6Referral(TypedDict, t
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollReceivedWebhookEventDataMessageVariant7Referral(TypedDict, total=False):
@@ -7958,6 +9909,17 @@ class ___MessagePollReceivedWebhookEventDataMessageVariant7Referral(TypedDict, t
     title: NotRequired[str]
 
 
+class ___MessagePollWebhookEventDataMessageVariant1QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant1QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant1QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollWebhookEventDataMessageVariant1Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -7970,6 +9932,17 @@ class ___MessagePollWebhookEventDataMessageVariant1Referral(TypedDict, total=Fal
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessagePollWebhookEventDataMessageVariant2QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant2QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant2QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollWebhookEventDataMessageVariant2Referral(TypedDict, total=False):
@@ -8018,6 +9991,17 @@ class ___MessagePollWebhookEventDataMessageVariant3InteractiveVariant4(TypedDict
     kind: Required[Literal["buttons", "template"]]
 
 
+class ___MessagePollWebhookEventDataMessageVariant3QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant3QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant3QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollWebhookEventDataMessageVariant3Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -8059,6 +10043,17 @@ class ___MessagePollWebhookEventDataMessageVariant4InteractiveResponseVariant3(
     title: Required[str]
 
 
+class ___MessagePollWebhookEventDataMessageVariant4QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant4QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant4QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollWebhookEventDataMessageVariant4Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -8080,6 +10075,17 @@ class ___MessagePollWebhookEventDataMessageVariant5Product(TypedDict, total=Fals
     price: NotRequired["____MessagePollWebhookEventDataMessageVariant5ProductPrice"]
     title: NotRequired[str]
     url: NotRequired[str]
+
+
+class ___MessagePollWebhookEventDataMessageVariant5QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant5QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant5QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollWebhookEventDataMessageVariant5Referral(TypedDict, total=False):
@@ -8105,6 +10111,17 @@ class ___MessagePollWebhookEventDataMessageVariant6Order(TypedDict, total=False)
     total: NotRequired["____MessagePollWebhookEventDataMessageVariant6OrderTotal"]
 
 
+class ___MessagePollWebhookEventDataMessageVariant6QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant6QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant6QuotedMessageSender"]
+    text: NotRequired[str]
+
+
 class ___MessagePollWebhookEventDataMessageVariant6Referral(TypedDict, total=False):
     body: NotRequired[str]
     media_type: NotRequired[Literal["image", "video"]]
@@ -8117,6 +10134,17 @@ class ___MessagePollWebhookEventDataMessageVariant6Referral(TypedDict, total=Fal
     source_url: NotRequired[str]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
+
+
+class ___MessagePollWebhookEventDataMessageVariant7QuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____MessagePollWebhookEventDataMessageVariant7QuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____MessagePollWebhookEventDataMessageVariant7QuotedMessageSender"]
+    text: NotRequired[str]
 
 
 class ___MessagePollWebhookEventDataMessageVariant7Referral(TypedDict, total=False):
@@ -8175,7 +10203,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8193,7 +10221,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8211,7 +10239,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant1HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8229,7 +10257,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8247,7 +10275,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8265,7 +10293,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant2HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8283,7 +10311,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8301,7 +10329,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8319,7 +10347,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant3HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8337,7 +10365,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8355,7 +10383,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8373,7 +10401,7 @@ class ___MessageWithOptionalInteractiveVariant1InteractiveVariant4HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8391,7 +10419,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8409,7 +10437,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8427,7 +10455,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant1HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8445,7 +10473,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8463,7 +10491,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8481,7 +10509,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant2HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8499,7 +10527,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8517,7 +10545,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8535,7 +10563,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant3HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8553,7 +10581,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8571,7 +10599,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8589,7 +10617,7 @@ class ___MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8607,7 +10635,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant2Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8625,7 +10653,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant3Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8643,7 +10671,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant4Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8661,7 +10689,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant2Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8679,7 +10707,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant3Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8697,7 +10725,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant2HeaderVariant4Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8715,7 +10743,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant2Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8733,7 +10761,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant3Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8751,7 +10779,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant3HeaderVariant4Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -8769,7 +10797,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -8787,7 +10815,7 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -8805,13 +10833,56 @@ class ___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4Attachm
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
+
+
+class ___QuotedMessageWebhookEventVariant1DataMessageQuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageSender"]
+    text: NotRequired[str]
+
+
+class ___QuotedMessageWebhookEventVariant2DataMessageQuotedMessage(TypedDict, total=False):
+    attachments: NotRequired[list["QuotedMessageAttachment"]]
+    conversation: NotRequired[
+        "____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageConversation"
+    ]
+    id: Required[str]
+    kind: NotRequired[Literal["message", "status"]]
+    sender: NotRequired["____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageSender"]
+    text: NotRequired[str]
+
+
+class ___TikTokSharedPostReceivedWebhookEventDataMessageSharedPost(TypedDict, total=False):
+    cover_url: NotRequired[str]
+    post_id: Required[str]
+    video_url: NotRequired[str]
 
 
 class ____MessageCommerceHistoryWebhookEventDataMessageVariant1ProductPrice(TypedDict, total=False):
     amount: NotRequired[str]
     currency: NotRequired[str]
+
+
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -8827,12 +10898,42 @@ class ____MessageCommerceHistoryWebhookEventDataMessageVariant2OrderTotal(TypedD
     currency: NotRequired[str]
 
 
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceHistoryWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -8850,12 +10951,42 @@ class ____MessageCommerceReceivedWebhookEventDataMessageVariant1ProductPrice(
     currency: NotRequired[str]
 
 
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceReceivedWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -8866,12 +10997,42 @@ class ____MessageCommerceReceivedWebhookEventDataMessageVariant2ReferralProvider
     ]
 
 
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceReceivedWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -8887,12 +11048,42 @@ class ____MessageCommerceReceivedWebhookEventDataMessageVariant5OrderTotal(Typed
     currency: NotRequired[str]
 
 
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceReceivedWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -8908,12 +11099,42 @@ class ____MessageCommerceUpdatedWebhookEventDataMessageVariant1ProductPrice(Type
     currency: NotRequired[str]
 
 
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -8924,12 +11145,42 @@ class ____MessageCommerceUpdatedWebhookEventDataMessageVariant2ReferralProviderE
     ]
 
 
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -8945,12 +11196,42 @@ class ____MessageCommerceUpdatedWebhookEventDataMessageVariant5OrderTotal(TypedD
     currency: NotRequired[str]
 
 
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -8966,6 +11247,19 @@ class ____MessageCommerceWebhookEventDataMessageVariant1ProductPrice(TypedDict, 
     currency: NotRequired[str]
 
 
+class ____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -8979,12 +11273,38 @@ class ____MessageCommerceWebhookEventDataMessageVariant2OrderTotal(TypedDict, to
     currency: NotRequired[str]
 
 
+class ____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageCommerceWebhookEventDataMessageVariant2ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageCommerceWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageCommerceWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -9000,7 +11320,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2(
@@ -9010,7 +11330,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3(
@@ -9020,7 +11340,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4(
@@ -9030,7 +11350,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant1(
@@ -9038,7 +11358,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2(
@@ -9048,7 +11368,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3(
@@ -9058,7 +11378,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4(
@@ -9068,7 +11388,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant1(
@@ -9076,7 +11396,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2(
@@ -9086,7 +11406,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3(
@@ -9096,7 +11416,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4(
@@ -9106,7 +11426,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant1(
@@ -9114,7 +11434,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2(
@@ -9124,7 +11444,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3(
@@ -9134,7 +11454,7 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4(
@@ -9144,7 +11464,22 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -9153,6 +11488,21 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant1ReferralProvid
     whatsapp: Required[
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -9170,6 +11520,21 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant3ProductPrice(
     currency: NotRequired[str]
 
 
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -9185,12 +11550,42 @@ class ____MessageInteractiveHistoryWebhookEventDataMessageVariant4OrderTotal(
     currency: NotRequired[str]
 
 
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveHistoryWebhookEventDataMessageVariant4ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions(
@@ -9321,6 +11716,21 @@ class ____MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4Atta
     width: NotRequired[int]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant10ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -9334,7 +11744,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2(
@@ -9344,7 +11754,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3(
@@ -9354,7 +11764,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4(
@@ -9364,7 +11774,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant1(
@@ -9372,7 +11782,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2(
@@ -9382,7 +11792,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3(
@@ -9392,7 +11802,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4(
@@ -9402,7 +11812,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant1(
@@ -9410,7 +11820,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2(
@@ -9420,7 +11830,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3(
@@ -9430,7 +11840,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4(
@@ -9440,7 +11850,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant1(
@@ -9448,7 +11858,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2(
@@ -9458,7 +11868,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3(
@@ -9468,7 +11878,7 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4(
@@ -9478,7 +11888,22 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVa
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -9489,12 +11914,42 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant1ReferralProvi
     ]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -9505,12 +11960,42 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant3ReferralProvi
     ]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant4ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions(
@@ -9521,12 +12006,42 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant5ReferralProvi
     ]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant6ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant7ReferralProviderExtensions(
@@ -9537,6 +12052,21 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant7ReferralProvi
     ]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant8ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -9545,12 +12075,42 @@ class ____MessageInteractiveReceivedWebhookEventDataMessageVariant8ReferralProvi
     ]
 
 
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveReceivedWebhookEventDataMessageVariant9ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveReceivedWebhookEventDataMessageVariant9ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant10ReferralProviderExtensions(
@@ -9566,7 +12126,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2(
@@ -9576,7 +12136,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3(
@@ -9586,7 +12146,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4(
@@ -9596,7 +12156,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant1(
@@ -9604,7 +12164,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2(
@@ -9614,7 +12174,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3(
@@ -9624,7 +12184,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4(
@@ -9634,7 +12194,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant1(
@@ -9642,7 +12202,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2(
@@ -9652,7 +12212,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3(
@@ -9662,7 +12222,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4(
@@ -9672,7 +12232,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant1(
@@ -9680,7 +12240,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2(
@@ -9690,7 +12250,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3(
@@ -9700,7 +12260,7 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4(
@@ -9710,7 +12270,22 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVar
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -9721,12 +12296,42 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant1ReferralProvid
     ]
 
 
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -9737,12 +12342,42 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant3ReferralProvid
     ]
 
 
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions(
@@ -9753,12 +12388,42 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant5ReferralProvid
     ]
 
 
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant7ReferralProviderExtensions(
@@ -9769,12 +12434,42 @@ class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant7ReferralProvid
     ]
 
 
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant8ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveUpdatedWebhookEventDataMessageVariant8ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveUpdatedWebhookEventDataMessageVariant9ReferralProviderExtensions(
@@ -9790,7 +12485,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2(
@@ -9800,7 +12495,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3(
@@ -9810,7 +12505,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4(
@@ -9820,7 +12515,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant1(
@@ -9828,7 +12523,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2(
@@ -9838,7 +12533,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3(
@@ -9848,7 +12543,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4(
@@ -9858,7 +12553,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant1(
@@ -9866,7 +12561,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2(
@@ -9876,7 +12571,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3(
@@ -9886,7 +12581,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4(
@@ -9896,7 +12591,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant1(
@@ -9904,7 +12599,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2(
@@ -9914,7 +12609,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3(
@@ -9924,7 +12619,7 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4(
@@ -9934,7 +12629,22 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4He
         "_____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -9943,6 +12653,21 @@ class ____MessageInteractiveWebhookEventDataMessageVariant1ReferralProviderExten
     whatsapp: Required[
         "_____MessageInteractiveWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageInteractiveWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -9958,6 +12683,21 @@ class ____MessageInteractiveWebhookEventDataMessageVariant3ProductPrice(TypedDic
     currency: NotRequired[str]
 
 
+class ____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -9971,6 +12711,21 @@ class ____MessageInteractiveWebhookEventDataMessageVariant4OrderTotal(TypedDict,
     currency: NotRequired[str]
 
 
+class ____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -9979,12 +12734,42 @@ class ____MessageInteractiveWebhookEventDataMessageVariant4ReferralProviderExten
     ]
 
 
+class ____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageInteractiveWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageInteractiveWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions(
@@ -10000,7 +12785,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant2(
@@ -10010,7 +12795,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant3(
@@ -10020,7 +12805,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant4(
@@ -10030,7 +12815,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant1(
@@ -10038,7 +12823,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant2(
@@ -10048,7 +12833,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant3(
@@ -10058,7 +12843,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant4(
@@ -10068,7 +12853,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant1(
@@ -10076,7 +12861,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant2(
@@ -10086,7 +12871,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant3(
@@ -10096,7 +12881,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant4(
@@ -10106,7 +12891,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant1(
@@ -10114,7 +12899,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2(
@@ -10124,7 +12909,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3(
@@ -10134,7 +12919,7 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4(
@@ -10144,7 +12929,22 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVar
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10153,6 +12953,21 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2ReferralProvid
     whatsapp: Required[
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -10170,6 +12985,21 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4ProductPrice(
     currency: NotRequired[str]
 
 
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -10185,12 +13015,42 @@ class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5OrderTotal(
     currency: NotRequired[str]
 
 
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -10225,12 +13085,42 @@ ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewTitleVar
 ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewUrl: TypeAlias = str
 
 
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10241,12 +13131,42 @@ class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2ReferralProvi
     ]
 
 
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -10257,12 +13177,42 @@ class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4ReferralProvi
     ]
 
 
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -10321,12 +13271,42 @@ ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewTitleVari
 ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewUrl: TypeAlias = str
 
 
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10337,12 +13317,42 @@ class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2ReferralProvid
     ]
 
 
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -10353,12 +13363,42 @@ class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4ReferralProvid
     ]
 
 
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -10393,6 +13433,21 @@ class ____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9ReferralProvid
     ]
 
 
+class ____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -10406,7 +13461,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant2(
@@ -10416,7 +13471,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant3(
@@ -10426,7 +13481,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant4(
@@ -10436,7 +13491,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant1(
@@ -10444,7 +13499,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant2(
@@ -10454,7 +13509,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant3(
@@ -10464,7 +13519,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant4(
@@ -10474,7 +13529,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant1(
@@ -10482,7 +13537,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant2(
@@ -10492,7 +13547,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant3(
@@ -10502,7 +13557,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant4(
@@ -10512,7 +13567,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant1(
@@ -10520,7 +13575,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2(
@@ -10530,7 +13585,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3(
@@ -10540,7 +13595,7 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4(
@@ -10550,7 +13605,22 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4He
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10559,6 +13629,21 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant2ReferralProviderExten
     whatsapp: Required[
         "_____MessageLinkPreviewWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -10574,6 +13659,21 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant4ProductPrice(TypedDic
     currency: NotRequired[str]
 
 
+class ____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewWebhookEventDataMessageVariant4ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -10587,12 +13687,42 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant5OrderTotal(TypedDict,
     currency: NotRequired[str]
 
 
+class ____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessageLinkPreviewWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessageLinkPreviewWebhookEventDataMessageVariant5ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessageLinkPreviewWebhookEventDataMessageVariant6ReferralProviderExtensions(
@@ -10603,12 +13733,42 @@ class ____MessageLinkPreviewWebhookEventDataMessageVariant6ReferralProviderExten
     ]
 
 
+class ____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollHistoryWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10624,7 +13784,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2(
@@ -10634,7 +13794,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3(
@@ -10644,7 +13804,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4(
@@ -10654,7 +13814,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant1(
@@ -10662,7 +13822,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2(
@@ -10672,7 +13832,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3(
@@ -10682,7 +13842,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4(
@@ -10692,7 +13852,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant1(
@@ -10700,7 +13860,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2(
@@ -10710,7 +13870,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3(
@@ -10720,7 +13880,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4(
@@ -10730,7 +13890,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant1(
@@ -10738,7 +13898,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4He
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2(
@@ -10748,7 +13908,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3(
@@ -10758,7 +13918,7 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4(
@@ -10768,7 +13928,22 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4He
         "_____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -10777,6 +13952,21 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant3ReferralProviderExten
     whatsapp: Required[
         "_____MessagePollHistoryWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -10792,6 +13982,21 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant5ProductPrice(TypedDic
     currency: NotRequired[str]
 
 
+class ____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -10805,12 +14010,42 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant6OrderTotal(TypedDict,
     currency: NotRequired[str]
 
 
+class ____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollHistoryWebhookEventDataMessageVariant6ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollHistoryWebhookEventDataMessageVariant6ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollHistoryWebhookEventDataMessageVariant7ReferralProviderExtensions(
@@ -10821,12 +14056,42 @@ class ____MessagePollHistoryWebhookEventDataMessageVariant7ReferralProviderExten
     ]
 
 
+class ____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollReceivedWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -10842,7 +14107,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1H
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2(
@@ -10852,7 +14117,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3(
@@ -10862,7 +14127,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4(
@@ -10872,7 +14137,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant1(
@@ -10880,7 +14145,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2H
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2(
@@ -10890,7 +14155,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3(
@@ -10900,7 +14165,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4(
@@ -10910,7 +14175,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant1(
@@ -10918,7 +14183,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3H
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2(
@@ -10928,7 +14193,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3(
@@ -10938,7 +14203,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4(
@@ -10948,7 +14213,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant1(
@@ -10956,7 +14221,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4H
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2(
@@ -10966,7 +14231,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3(
@@ -10976,7 +14241,7 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4(
@@ -10986,7 +14251,22 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4H
         "_____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -10995,6 +14275,21 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant3ReferralProviderExte
     whatsapp: Required[
         "_____MessagePollReceivedWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -11010,6 +14305,21 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant5ProductPrice(TypedDi
     currency: NotRequired[str]
 
 
+class ____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -11023,12 +14333,42 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant6OrderTotal(TypedDict
     currency: NotRequired[str]
 
 
+class ____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollReceivedWebhookEventDataMessageVariant6ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageSender(
+    TypedDict, total=False
+):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollReceivedWebhookEventDataMessageVariant7ReferralProviderExtensions(
@@ -11039,12 +14379,38 @@ class ____MessagePollReceivedWebhookEventDataMessageVariant7ReferralProviderExte
     ]
 
 
+class ____MessagePollWebhookEventDataMessageVariant1QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant1QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollWebhookEventDataMessageVariant1ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollWebhookEventDataMessageVariant2QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant2QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant2ReferralProviderExtensions(
@@ -11060,7 +14426,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2(
@@ -11070,7 +14436,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3(
@@ -11080,7 +14446,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4(
@@ -11090,7 +14456,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant1(
@@ -11098,7 +14464,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2(
@@ -11108,7 +14474,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3(
@@ -11118,7 +14484,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4(
@@ -11128,7 +14494,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant1(
@@ -11136,7 +14502,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2(
@@ -11146,7 +14512,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3(
@@ -11156,7 +14522,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4(
@@ -11166,7 +14532,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant1(
@@ -11174,7 +14540,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVar
 ):
     attachment: NotRequired[Never]
     text: Required[str]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["text"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2(
@@ -11184,7 +14550,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["image"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3(
@@ -11194,7 +14560,7 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["video"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4(
@@ -11204,7 +14570,20 @@ class ____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVar
         "_____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4Attachment"
     ]
     text: NotRequired[Never]
-    type: Required[Literal["text", "image", "video", "document"]]
+    type: Required[Literal["document"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant3QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant3QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant3ReferralProviderExtensions(
@@ -11213,6 +14592,19 @@ class ____MessagePollWebhookEventDataMessageVariant3ReferralProviderExtensions(
     whatsapp: Required[
         "_____MessagePollWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollWebhookEventDataMessageVariant4QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant4QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant4ReferralProviderExtensions(
@@ -11228,6 +14620,19 @@ class ____MessagePollWebhookEventDataMessageVariant5ProductPrice(TypedDict, tota
     currency: NotRequired[str]
 
 
+class ____MessagePollWebhookEventDataMessageVariant5QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant5QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollWebhookEventDataMessageVariant5ReferralProviderExtensions(
     TypedDict, total=False
 ):
@@ -11241,12 +14646,38 @@ class ____MessagePollWebhookEventDataMessageVariant6OrderTotal(TypedDict, total=
     currency: NotRequired[str]
 
 
+class ____MessagePollWebhookEventDataMessageVariant6QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant6QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class ____MessagePollWebhookEventDataMessageVariant6ReferralProviderExtensions(
     TypedDict, total=False
 ):
     whatsapp: Required[
         "_____MessagePollWebhookEventDataMessageVariant6ReferralProviderExtensionsWhatsapp"
     ]
+
+
+class ____MessagePollWebhookEventDataMessageVariant7QuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____MessagePollWebhookEventDataMessageVariant7QuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
 
 
 class ____MessagePollWebhookEventDataMessageVariant7ReferralProviderExtensions(
@@ -11633,6 +15064,32 @@ class ____MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4Attach
     width: NotRequired[int]
 
 
+class ____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
+class ____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageConversation(
+    TypedDict, total=False
+):
+    id: Required[str]
+    type: Required[Literal["user", "group", "channel"]]
+
+
+class ____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageSender(TypedDict, total=False):
+    id: Required[str]
+    name: NotRequired[str]
+    type: NotRequired[Literal["user", "bot"]]
+
+
 class _____MessageCommerceHistoryWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp(
     TypedDict, total=False
 ):
@@ -11881,7 +15338,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -11899,7 +15356,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -11917,7 +15374,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -11935,7 +15392,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -11953,7 +15410,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -11971,7 +15428,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -11989,7 +15446,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12007,7 +15464,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12025,7 +15482,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12043,7 +15500,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12061,7 +15518,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12079,7 +15536,7 @@ class _____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12175,7 +15632,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12193,7 +15650,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12211,7 +15668,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12229,7 +15686,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12247,7 +15704,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12265,7 +15722,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12283,7 +15740,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12301,7 +15758,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12319,7 +15776,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12337,7 +15794,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12355,7 +15812,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12373,7 +15830,7 @@ class _____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveV
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12521,7 +15978,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12539,7 +15996,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12557,7 +16014,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12575,7 +16032,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12593,7 +16050,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12611,7 +16068,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12629,7 +16086,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12647,7 +16104,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12665,7 +16122,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12683,7 +16140,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12701,7 +16158,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12719,7 +16176,7 @@ class _____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12854,7 +16311,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12872,7 +16329,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12890,7 +16347,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12908,7 +16365,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12926,7 +16383,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12944,7 +16401,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -12962,7 +16419,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -12980,7 +16437,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -12998,7 +16455,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13016,7 +16473,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13034,7 +16491,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13052,7 +16509,7 @@ class _____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13148,7 +16605,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13166,7 +16623,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13184,7 +16641,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13202,7 +16659,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13220,7 +16677,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13238,7 +16695,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13256,7 +16713,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13274,7 +16731,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13292,7 +16749,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13310,7 +16767,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13328,7 +16785,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13346,7 +16803,7 @@ class _____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13676,7 +17133,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13694,7 +17151,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13712,7 +17169,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13730,7 +17187,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13748,7 +17205,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13766,7 +17223,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13784,7 +17241,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13802,7 +17259,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13820,7 +17277,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13838,7 +17295,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -13856,7 +17313,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -13874,7 +17331,7 @@ class _____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -13983,7 +17440,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14001,7 +17458,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14019,7 +17476,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14037,7 +17494,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14055,7 +17512,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14073,7 +17530,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14091,7 +17548,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14109,7 +17566,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14127,7 +17584,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14145,7 +17602,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14163,7 +17620,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14181,7 +17638,7 @@ class _____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4H
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14290,7 +17747,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14308,7 +17765,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14326,7 +17783,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14344,7 +17801,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14362,7 +17819,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14380,7 +17837,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14398,7 +17855,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14416,7 +17873,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14434,7 +17891,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14452,7 +17909,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14470,7 +17927,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14488,7 +17945,7 @@ class _____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14597,7 +18054,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14615,7 +18072,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14633,7 +18090,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14651,7 +18108,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14669,7 +18126,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14687,7 +18144,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant2HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14705,7 +18162,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14723,7 +18180,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14741,7 +18198,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant3HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -14759,7 +18216,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["image"]]
     url: NotRequired[str]
 
 
@@ -14777,7 +18234,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["video"]]
     url: NotRequired[str]
 
 
@@ -14795,7 +18252,7 @@ class _____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVa
     size: NotRequired[int]
     thumbnail_url: NotRequired[str]
     title: NotRequired[str]
-    type: Required[Literal["image", "video", "document"]]
+    type: Required[Literal["document"]]
     url: NotRequired[str]
 
 
@@ -15970,11 +19427,24 @@ class ______MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderV
     width: NotRequired[int]
 
 
+AccountProfileUpdateResult: TypeAlias = Union[
+    "AccountProfileUpdateResultVariant1", "AccountProfileUpdateResultVariant2"
+]
+
+
 CallMessageCall: TypeAlias = Union["CallMessageCallVariant1", "CallMessageCallVariant2"]
 
 
 ContactCreateRequest: TypeAlias = Union[
     "ContactCreateRequestVariant1", "ContactCreateRequestVariant2"
+]
+
+
+ContactUpdatedData: TypeAlias = Union[
+    "ContactUpdatedDataVariant1",
+    "ContactUpdatedDataVariant2",
+    "ContactUpdatedDataVariant3",
+    "ContactUpdatedDataVariant4",
 ]
 
 
@@ -16051,6 +19521,7 @@ MessagePayload: TypeAlias = Union[
     "MessagePayloadVariant8",
     "MessagePayloadVariant9",
     "MessagePayloadVariant10",
+    "MessagePayloadVariant11",
 ]
 
 
@@ -16105,6 +19576,11 @@ PostCommentListResult: TypeAlias = Union[
 PostListResult: TypeAlias = Union["PostListResultVariant1", "PostListResultVariant2"]
 
 
+QuotedMessageWebhookEvent: TypeAlias = Union[
+    "QuotedMessageWebhookEventVariant1", "QuotedMessageWebhookEventVariant2"
+]
+
+
 StickerMessagePayload: TypeAlias = Union[
     "StickerMessagePayloadVariant1",
     "StickerMessagePayloadVariant2",
@@ -16114,6 +19590,16 @@ StickerMessagePayload: TypeAlias = Union[
 
 _CallEndedWebhookEventData: TypeAlias = Union[
     "_CallEndedWebhookEventDataVariant1", "_CallEndedWebhookEventDataVariant2"
+]
+
+
+_ContactUpdateReferenceAvatarUrl: TypeAlias = Union[
+    "_ContactUpdateReferenceAvatarUrlVariant1", "_ContactUpdateReferenceAvatarUrlVariant2"
+]
+
+
+_ConversationHistoryRequestBefore: TypeAlias = Union[
+    "_ConversationHistoryRequestBeforeVariant1", "_ConversationHistoryRequestBeforeVariant2"
 ]
 
 
@@ -16184,6 +19670,12 @@ _MessageWithOptionalPollVariant4InteractiveResponse: TypeAlias = Union[
     "_MessageWithOptionalPollVariant4InteractiveResponseVariant1",
     "_MessageWithOptionalPollVariant4InteractiveResponseVariant2",
     "_MessageWithOptionalPollVariant4InteractiveResponseVariant3",
+]
+
+
+__ContactUpdatedDataVariant3ContactAvatarUrl: TypeAlias = Union[
+    "__ContactUpdatedDataVariant3ContactAvatarUrlVariant1",
+    "__ContactUpdatedDataVariant3ContactAvatarUrlVariant2",
 ]
 
 
@@ -17019,9 +20511,6 @@ class CreateAccountAuthSessionQuery(TypedDict, total=False):
     pass
 
 
-CreateAccountAuthSessionRequestBody: TypeAlias = None
-
-
 CreateAccountAuthSessionResponse: TypeAlias = ResponseEnvelope[ProviderAuthSession]
 
 
@@ -17121,6 +20610,17 @@ DeleteAccountRequestBody: TypeAlias = None
 
 
 DeleteAccountResponse: TypeAlias = ResponseEnvelope[AccountOperation] | None
+
+
+class DeleteConversationPath(TypedDict, total=False):
+    account_id: Required[str]
+
+
+class DeleteConversationQuery(TypedDict, total=False):
+    pass
+
+
+DeleteConversationResponse: TypeAlias = ResponseEnvelope[OkData]
 
 
 class DeleteConversationLabelPath(TypedDict, total=False):
@@ -17340,9 +20840,6 @@ class HangupCallPath(TypedDict, total=False):
 
 class HangupCallQuery(TypedDict, total=False):
     pass
-
-
-HangupCallRequestBody: TypeAlias = dict[str, JsonValue]
 
 
 HangupCallResponse: TypeAlias = ResponseEnvelope[EndedCallData]
@@ -17949,6 +21446,22 @@ UpdateAccountRequestBody: TypeAlias = AccountUpdateRequest
 UpdateAccountResponse: TypeAlias = ResponseEnvelope[Account]
 
 
+class UpdateAccountProfilePath(TypedDict, total=False):
+    account_id: Required[str]
+
+
+class UpdateAccountProfileQuery(TypedDict, total=False):
+    pass
+
+
+UpdateAccountProfileRequestBody: TypeAlias = AccountProfileUpdateRequest
+
+
+UpdateAccountProfileResponse: TypeAlias = (
+    ResponseEnvelope[AccountProfileUpdateResult] | ResponseEnvelope[AccountProfileFieldResults]
+)
+
+
 class UpdateApiKeyStatusPath(TypedDict, total=False):
     key_id: Required[str]
 
@@ -18057,6 +21570,10 @@ SCHEMA_NAMES: Final = (
     "AccountCreateRequest",
     "AccountListResult",
     "AccountOperation",
+    "AccountProfileFieldResults",
+    "AccountProfileFieldStatus",
+    "AccountProfileUpdateRequest",
+    "AccountProfileUpdateResult",
     "AccountProfileUpdatedWebhookEvent",
     "AccountSession",
     "AccountStartedWebhookEvent",
@@ -18139,6 +21656,7 @@ SCHEMA_NAMES: Final = (
     "GroupInfoUpdateRequest",
     "GroupInviteCode",
     "GroupInviteLinkChange",
+    "GroupInviteMessagePayload",
     "GroupJoinApprovalModeRequest",
     "GroupJoinRequest",
     "GroupJoinRequestsResult",
@@ -18189,6 +21707,8 @@ SCHEMA_NAMES: Final = (
     "MessageLiveLocationUpdatedWebhookEvent",
     "MessageOrder",
     "MessagePayload",
+    "MessagePayment",
+    "MessagePaymentReceivedWebhookEvent",
     "MessagePinChange",
     "MessagePinMessage",
     "MessagePinParticipant",
@@ -18221,9 +21741,11 @@ SCHEMA_NAMES: Final = (
     "MessageWithOptionalLinkPreview",
     "MessageWithOptionalLiveLocation",
     "MessageWithOptionalPoll",
+    "MessageWithOptionalQuotedMessage",
     "MessageWithOptionalReferral",
     "OkData",
     "PasskeyResponseRequest",
+    "PaymentCardMessage",
     "PollMessagePayload",
     "Post",
     "PostAuthor",
@@ -18243,6 +21765,12 @@ SCHEMA_NAMES: Final = (
     "ProviderRegionsResponse",
     "QRAuthCheckData",
     "QRAuthCheckPayload",
+    "QuotedMessage",
+    "QuotedMessageAttachment",
+    "QuotedMessageConversation",
+    "QuotedMessageDimensions",
+    "QuotedMessageSender",
+    "QuotedMessageWebhookEvent",
     "ReceivedContactCard",
     "Recipient",
     "RegionAvailability",
@@ -18261,11 +21789,16 @@ SCHEMA_NAMES: Final = (
     "StartCodeAuthData",
     "StickerMessagePayload",
     "TextMessagePayload",
+    "TikTokSessionCookie",
+    "TikTokSessionImportParams",
+    "TikTokSharedPostMessage",
+    "TikTokSharedPostReceivedWebhookEvent",
     "WebhookEndpoint",
     "WebhookEndpointRequest",
     "WhatsAppAccountAuthFailedWebhookEvent",
     "WhatsAppContactCreateOptions",
     "WhatsAppDeviceID",
+    "WhatsAppGroupMentionAllWebhookEvent",
     "WhatsAppMessageDeviceSender",
     "WhatsAppMessageDeviceWebhookEvent",
     "WhatsAppMessageReferralExtension",
@@ -18277,7 +21810,700 @@ SCHEMA_NAMES: Final = (
 
 
 DEPENDENT_REQUIRED: Final[MappingProxyType[str, MappingProxyType[str, tuple[str, ...]]]] = (
-    MappingProxyType({})
+    MappingProxyType(
+        {
+            "ConversationHistoryMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageCommerceVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageCommerceVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageInteractiveMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageInteractiveMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageLinkPreviewMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessagePollMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalCommerceVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalCommerceVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalCommerceVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalInteractiveVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalInteractiveVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalInteractiveVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalInteractiveVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalInteractiveVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalLinkPreviewVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalPollVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalQuotedMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "MessageWithOptionalReferral": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceHistoryWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceHistoryWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceHistoryWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceReceivedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceUpdatedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageCommerceWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageContactCardsReceivedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageContactCardsReceivedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveHistoryWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveHistoryWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveHistoryWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveHistoryWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveHistoryWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant10": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant8": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveReceivedWebhookEventDataMessageVariant9": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant10": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant8": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveUpdatedWebhookEventDataMessageVariant9": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageInteractiveWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewHistoryWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewReceivedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant10": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant11": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant12": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant8": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLinkPreviewWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageLiveLocationReceivedWebhookEventDataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePaymentReceivedWebhookEventDataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollHistoryWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollReceivedWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant1": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant2": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant3": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant4": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant5": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant6": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessagePollWebhookEventDataMessageVariant7": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageReferralReceivedWebhookEventDataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__MessageReferralUpdatedWebhookEventDataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__QuotedMessageWebhookEventVariant1DataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__QuotedMessageWebhookEventVariant2DataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+            "__TikTokSharedPostReceivedWebhookEventDataMessage": MappingProxyType(
+                {
+                    "quoted_message": ("reply_to_message_id",),
+                }
+            ),
+        }
+    )
 )
 
 
@@ -18296,6 +22522,12 @@ __all__ = [
     "AccountCreateRequest",
     "AccountListResult",
     "AccountOperation",
+    "AccountProfileFieldResults",
+    "AccountProfileFieldStatus",
+    "AccountProfileUpdateRequest",
+    "AccountProfileUpdateResult",
+    "AccountProfileUpdateResultVariant1",
+    "AccountProfileUpdateResultVariant2",
     "AccountProfileUpdatedWebhookEvent",
     "AccountSession",
     "AccountStartedWebhookEvent",
@@ -18333,6 +22565,10 @@ __all__ = [
     "ContactUpdateChange",
     "ContactUpdateReference",
     "ContactUpdatedData",
+    "ContactUpdatedDataVariant1",
+    "ContactUpdatedDataVariant2",
+    "ContactUpdatedDataVariant3",
+    "ContactUpdatedDataVariant4",
     "ContactUpdatedWebhookEvent",
     "Conversation",
     "ConversationDisappearingMessagesChange",
@@ -18363,8 +22599,10 @@ __all__ = [
     "ConversationStateActor",
     "ConversationStateReference",
     "ConversationType",
+    "CreateAccountAuthSessionRequestBody",
     "CreateCallData",
     "CreateCallRequest",
+    "DeleteConversationRequestBody",
     "EndedCallData",
     "Error",
     "ErrorEnvelope",
@@ -18384,6 +22622,7 @@ __all__ = [
     "GroupInfoUpdateRequest",
     "GroupInviteCode",
     "GroupInviteLinkChange",
+    "GroupInviteMessagePayload",
     "GroupJoinApprovalModeRequest",
     "GroupJoinRequest",
     "GroupJoinRequestsResult",
@@ -18397,6 +22636,7 @@ __all__ = [
     "GroupUpdatedChangeVariant1",
     "GroupUpdatedChangeVariant2",
     "GroupUpdatedChangeVariant3",
+    "HangupCallRequestBody",
     "LinkPreviewMessagePayload",
     "MediaMessagePayload",
     "MediaMessagePayloadVariant1",
@@ -18467,6 +22707,7 @@ __all__ = [
     "MessagePayload",
     "MessagePayloadVariant1",
     "MessagePayloadVariant10",
+    "MessagePayloadVariant11",
     "MessagePayloadVariant2",
     "MessagePayloadVariant3",
     "MessagePayloadVariant4",
@@ -18475,6 +22716,8 @@ __all__ = [
     "MessagePayloadVariant7",
     "MessagePayloadVariant8",
     "MessagePayloadVariant9",
+    "MessagePayment",
+    "MessagePaymentReceivedWebhookEvent",
     "MessagePinChange",
     "MessagePinMessage",
     "MessagePinParticipant",
@@ -18532,9 +22775,11 @@ __all__ = [
     "MessageWithOptionalPollVariant5",
     "MessageWithOptionalPollVariant6",
     "MessageWithOptionalPollVariant7",
+    "MessageWithOptionalQuotedMessage",
     "MessageWithOptionalReferral",
     "OkData",
     "PasskeyResponseRequest",
+    "PaymentCardMessage",
     "PollMessagePayload",
     "Post",
     "PostAuthor",
@@ -18558,6 +22803,14 @@ __all__ = [
     "ProviderRegionsResponse",
     "QRAuthCheckData",
     "QRAuthCheckPayload",
+    "QuotedMessage",
+    "QuotedMessageAttachment",
+    "QuotedMessageConversation",
+    "QuotedMessageDimensions",
+    "QuotedMessageSender",
+    "QuotedMessageWebhookEvent",
+    "QuotedMessageWebhookEventVariant1",
+    "QuotedMessageWebhookEventVariant2",
     "ReceivedContactCard",
     "Recipient",
     "RegionAvailability",
@@ -18579,11 +22832,16 @@ __all__ = [
     "StickerMessagePayloadVariant2",
     "StickerMessagePayloadVariant3",
     "TextMessagePayload",
+    "TikTokSessionCookie",
+    "TikTokSessionImportParams",
+    "TikTokSharedPostMessage",
+    "TikTokSharedPostReceivedWebhookEvent",
     "WebhookEndpoint",
     "WebhookEndpointRequest",
     "WhatsAppAccountAuthFailedWebhookEvent",
     "WhatsAppContactCreateOptions",
     "WhatsAppDeviceID",
+    "WhatsAppGroupMentionAllWebhookEvent",
     "WhatsAppMessageDeviceSender",
     "WhatsAppMessageDeviceWebhookEvent",
     "WhatsAppMessageReferralExtension",
@@ -18602,15 +22860,31 @@ __all__ = [
     "_CallMessageReceivedWebhookEventData",
     "_CallMessageUpdatedWebhookEventData",
     "_CallMessageWebhookEventData",
+    "_ContactUpdateReferenceAvatarUrl",
+    "_ContactUpdateReferenceAvatarUrlVariant1",
+    "_ContactUpdateReferenceAvatarUrlVariant2",
+    "_ContactUpdatedDataVariant1Contact",
+    "_ContactUpdatedDataVariant1Event",
+    "_ContactUpdatedDataVariant2Contact",
+    "_ContactUpdatedDataVariant2Event",
+    "_ContactUpdatedDataVariant3Contact",
+    "_ContactUpdatedDataVariant3Event",
+    "_ContactUpdatedDataVariant4Contact",
+    "_ContactUpdatedDataVariant4Event",
     "_ConversationDisappearingMessagesUpdatedWebhookEventData",
     "_ConversationExtra",
+    "_ConversationHistoryRequestBefore",
+    "_ConversationHistoryRequestBeforeVariant1",
+    "_ConversationHistoryRequestBeforeVariant2",
     "_ConversationHistoryWebhookEventData",
     "_CreateCallRequestTo",
+    "_DeleteConversationRequestBodyProviderData",
     "_FacebookAccountAuthFailedWebhookEventData",
     "_FacebookAccountAuthSucceededWebhookEventData",
     "_FacebookAccountStatusUpdatedWebhookEventData",
     "_FacebookMessageReceivedWebhookEventData",
     "_GroupExtra",
+    "_GroupInviteMessagePayloadGroupInvite",
     "_GroupSettingsUpdatedWebhookEventData",
     "_MessageCommerceHistoryWebhookEventData",
     "_MessageCommerceReceivedWebhookEventData",
@@ -18651,8 +22925,14 @@ __all__ = [
     "_MessageLiveLocationHistoryWebhookEventData",
     "_MessageLiveLocationReceivedWebhookEventData",
     "_MessageLiveLocationUpdatedWebhookEventData",
+    "_MessagePayloadVariant11GroupInvite",
+    "_MessagePaymentOrder",
+    "_MessagePaymentPixStaticCode",
+    "_MessagePaymentReceivedWebhookEventData",
+    "_MessagePaymentTotalAmount",
     "_MessagePinUpdatedWebhookEventData",
     "_MessagePollHistoryWebhookEventData",
+    "_MessagePollMessageQuotedMessage",
     "_MessagePollReceivedWebhookEventData",
     "_MessagePollVoteUpdatedWebhookEventData",
     "_MessagePollWebhookEventData",
@@ -18684,6 +22964,7 @@ __all__ = [
     "_MessageWithOptionalLinkPreviewVariant3InteractiveResponseVariant3",
     "_MessageWithOptionalLinkPreviewVariant4Product",
     "_MessageWithOptionalLinkPreviewVariant5Order",
+    "_MessageWithOptionalPollVariant1QuotedMessage",
     "_MessageWithOptionalPollVariant3Interactive",
     "_MessageWithOptionalPollVariant3InteractiveVariant1",
     "_MessageWithOptionalPollVariant3InteractiveVariant2",
@@ -18697,8 +22978,13 @@ __all__ = [
     "_MessageWithOptionalPollVariant6Order",
     "_PostCommentCreatedWebhookEventData",
     "_ProviderAuthSessionAuthPayload",
+    "_QuotedMessageWebhookEventVariant1Data",
+    "_QuotedMessageWebhookEventVariant2Data",
     "_StartCodeAuthDataAuthPayload",
+    "_TikTokSharedPostMessageSharedPost",
+    "_TikTokSharedPostReceivedWebhookEventData",
     "_WhatsAppAccountAuthFailedWebhookEventData",
+    "_WhatsAppGroupMentionAllWebhookEventData",
     "_WhatsAppMessageDeviceWebhookEventData",
     "__AccountProfileUpdatedWebhookEventDataAccount",
     "__AccountProfileUpdatedWebhookEventDataEvent",
@@ -18721,6 +23007,9 @@ __all__ = [
     "__CallMessageWebhookEventDataConversation",
     "__CallMessageWebhookEventDataEvent",
     "__CallMessageWebhookEventDataSender",
+    "__ContactUpdatedDataVariant3ContactAvatarUrl",
+    "__ContactUpdatedDataVariant3ContactAvatarUrlVariant1",
+    "__ContactUpdatedDataVariant3ContactAvatarUrlVariant2",
     "__ConversationHistoryWebhookEventDataConversation",
     "__FacebookAccountAuthFailedWebhookEventDataAccount",
     "__FacebookAccountAuthFailedWebhookEventDataEvent",
@@ -18852,6 +23141,7 @@ __all__ = [
     "__MessageLinkPreviewWebhookEventDataMessageVariant6",
     "__MessageLiveLocationReceivedWebhookEventDataMessage",
     "__MessageLiveLocationUpdatedWebhookEventDataMessage",
+    "__MessagePaymentReceivedWebhookEventDataMessage",
     "__MessagePinUpdatedWebhookEventDataConversation",
     "__MessagePollHistoryWebhookEventDataMessage",
     "__MessagePollHistoryWebhookEventDataMessageVariant1",
@@ -18861,6 +23151,8 @@ __all__ = [
     "__MessagePollHistoryWebhookEventDataMessageVariant5",
     "__MessagePollHistoryWebhookEventDataMessageVariant6",
     "__MessagePollHistoryWebhookEventDataMessageVariant7",
+    "__MessagePollMessageQuotedMessageConversation",
+    "__MessagePollMessageQuotedMessageSender",
     "__MessagePollReceivedWebhookEventDataMessage",
     "__MessagePollReceivedWebhookEventDataMessageVariant1",
     "__MessagePollReceivedWebhookEventDataMessageVariant2",
@@ -18925,6 +23217,8 @@ __all__ = [
     "__MessageWithOptionalLinkPreviewVariant2InteractiveVariant4HeaderVariant4",
     "__MessageWithOptionalLinkPreviewVariant4ProductPrice",
     "__MessageWithOptionalLinkPreviewVariant5OrderTotal",
+    "__MessageWithOptionalPollVariant1QuotedMessageConversation",
+    "__MessageWithOptionalPollVariant1QuotedMessageSender",
     "__MessageWithOptionalPollVariant3InteractiveVariant1Header",
     "__MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant1",
     "__MessageWithOptionalPollVariant3InteractiveVariant1HeaderVariant2",
@@ -18948,8 +23242,13 @@ __all__ = [
     "__MessageWithOptionalPollVariant5ProductPrice",
     "__MessageWithOptionalPollVariant6OrderTotal",
     "__PostCommentCreatedWebhookEventDataAccount",
+    "__QuotedMessageWebhookEventVariant1DataMessage",
+    "__QuotedMessageWebhookEventVariant2DataMessage",
+    "__TikTokSharedPostReceivedWebhookEventDataMessage",
     "__WhatsAppAccountAuthFailedWebhookEventDataError",
     "__WhatsAppAccountAuthFailedWebhookEventDataEvent",
+    "__WhatsAppGroupMentionAllWebhookEventDataConversation",
+    "__WhatsAppGroupMentionAllWebhookEventDataMessage",
     "__WhatsAppMessageDeviceWebhookEventDataAccount",
     "__WhatsAppMessageDeviceWebhookEventDataMessage",
     "___CallMessageReceivedWebhookEventDataMessageCall",
@@ -18959,46 +23258,69 @@ __all__ = [
     "___CallMessageUpdatedWebhookEventDataMessageCallVariant3",
     "___CallMessageUpdatedWebhookEventDataMessageCallVariant4",
     "___MessageCommerceHistoryWebhookEventDataMessageVariant1Product",
+    "___MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageCommerceHistoryWebhookEventDataMessageVariant1Referral",
     "___MessageCommerceHistoryWebhookEventDataMessageVariant2Order",
+    "___MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageCommerceHistoryWebhookEventDataMessageVariant2Referral",
+    "___MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageCommerceHistoryWebhookEventDataMessageVariant3Referral",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant1Product",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant1Referral",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant2Referral",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant3Referral",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant4Referral",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant5Order",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant5Referral",
+    "___MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageCommerceReceivedWebhookEventDataMessageVariant6Referral",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant1Product",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant1Referral",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant2Referral",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant3Referral",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant4Referral",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant5Order",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant5Referral",
+    "___MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageCommerceUpdatedWebhookEventDataMessageVariant6Referral",
     "___MessageCommerceWebhookEventDataMessageVariant1Product",
+    "___MessageCommerceWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageCommerceWebhookEventDataMessageVariant1Referral",
     "___MessageCommerceWebhookEventDataMessageVariant2Order",
+    "___MessageCommerceWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageCommerceWebhookEventDataMessageVariant2Referral",
+    "___MessageCommerceWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageCommerceWebhookEventDataMessageVariant3Referral",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1Interactive",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant2",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant3",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4",
+    "___MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant1Referral",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant2InteractiveResponse",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant2InteractiveResponseVariant1",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant2InteractiveResponseVariant2",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant2InteractiveResponseVariant3",
+    "___MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant2Referral",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant3Product",
+    "___MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant3Referral",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant4Order",
+    "___MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant4Referral",
+    "___MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageInteractiveHistoryWebhookEventDataMessageVariant5Referral",
     "___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2Attachment",
     "___MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3Attachment",
@@ -19012,169 +23334,239 @@ __all__ = [
     "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2Attachment",
     "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3Attachment",
     "___MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4Attachment",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant10Referral",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1Interactive",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant2",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant3",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant1Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant2Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant3Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant4Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant5Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant6Referral",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant7InteractiveResponse",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant7InteractiveResponseVariant1",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant7InteractiveResponseVariant2",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant7InteractiveResponseVariant3",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant7Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant8Referral",
+    "___MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessage",
     "___MessageInteractiveReceivedWebhookEventDataMessageVariant9Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant10Referral",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1Interactive",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant2",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant3",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant1Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant2Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant3Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant4Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant5Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant6Referral",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7InteractiveResponse",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7InteractiveResponseVariant1",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7InteractiveResponseVariant2",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7InteractiveResponseVariant3",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant7Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant8Referral",
+    "___MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessage",
     "___MessageInteractiveUpdatedWebhookEventDataMessageVariant9Referral",
     "___MessageInteractiveWebhookEventDataMessageVariant1Interactive",
     "___MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1",
     "___MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant2",
     "___MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant3",
     "___MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4",
+    "___MessageInteractiveWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageInteractiveWebhookEventDataMessageVariant1Referral",
     "___MessageInteractiveWebhookEventDataMessageVariant2InteractiveResponse",
     "___MessageInteractiveWebhookEventDataMessageVariant2InteractiveResponseVariant1",
     "___MessageInteractiveWebhookEventDataMessageVariant2InteractiveResponseVariant2",
     "___MessageInteractiveWebhookEventDataMessageVariant2InteractiveResponseVariant3",
+    "___MessageInteractiveWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageInteractiveWebhookEventDataMessageVariant2Referral",
     "___MessageInteractiveWebhookEventDataMessageVariant3Product",
+    "___MessageInteractiveWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageInteractiveWebhookEventDataMessageVariant3Referral",
     "___MessageInteractiveWebhookEventDataMessageVariant4Order",
+    "___MessageInteractiveWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageInteractiveWebhookEventDataMessageVariant4Referral",
+    "___MessageInteractiveWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageInteractiveWebhookEventDataMessageVariant5Referral",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant1Referral",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2Interactive",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant2",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant3",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant2Referral",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3InteractiveResponse",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3InteractiveResponseVariant1",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3InteractiveResponseVariant2",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3InteractiveResponseVariant3",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant3Referral",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Product",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant4Referral",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Order",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant5Referral",
+    "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageLinkPreviewHistoryWebhookEventDataMessageVariant6Referral",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreview",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant1Referral",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant2Referral",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant3Referral",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant4Referral",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant5Referral",
+    "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageLinkPreviewReceivedWebhookEventDataMessageVariant6Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant10Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant11Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant12Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreview",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1Referral",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2Referral",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3Referral",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4Referral",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5Referral",
+    "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant7Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant8Referral",
     "___MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9Referral",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant1Referral",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2Interactive",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant2",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant3",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant2Referral",
     "___MessageLinkPreviewWebhookEventDataMessageVariant3InteractiveResponse",
     "___MessageLinkPreviewWebhookEventDataMessageVariant3InteractiveResponseVariant1",
     "___MessageLinkPreviewWebhookEventDataMessageVariant3InteractiveResponseVariant2",
     "___MessageLinkPreviewWebhookEventDataMessageVariant3InteractiveResponseVariant3",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant3Referral",
     "___MessageLinkPreviewWebhookEventDataMessageVariant4Product",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant4Referral",
     "___MessageLinkPreviewWebhookEventDataMessageVariant5Order",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant5Referral",
+    "___MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessage",
     "___MessageLinkPreviewWebhookEventDataMessageVariant6Referral",
+    "___MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant1Referral",
+    "___MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant2Referral",
     "___MessagePollHistoryWebhookEventDataMessageVariant3Interactive",
     "___MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1",
     "___MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant2",
     "___MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant3",
     "___MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4",
+    "___MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant3Referral",
     "___MessagePollHistoryWebhookEventDataMessageVariant4InteractiveResponse",
     "___MessagePollHistoryWebhookEventDataMessageVariant4InteractiveResponseVariant1",
     "___MessagePollHistoryWebhookEventDataMessageVariant4InteractiveResponseVariant2",
     "___MessagePollHistoryWebhookEventDataMessageVariant4InteractiveResponseVariant3",
+    "___MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant4Referral",
     "___MessagePollHistoryWebhookEventDataMessageVariant5Product",
+    "___MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant5Referral",
     "___MessagePollHistoryWebhookEventDataMessageVariant6Order",
+    "___MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant6Referral",
+    "___MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessage",
     "___MessagePollHistoryWebhookEventDataMessageVariant7Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant1Poll",
+    "___MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant1Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant1Sender",
+    "___MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant2Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant3Interactive",
     "___MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1",
     "___MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant2",
     "___MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant3",
     "___MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4",
+    "___MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant3Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant4InteractiveResponse",
     "___MessagePollReceivedWebhookEventDataMessageVariant4InteractiveResponseVariant1",
     "___MessagePollReceivedWebhookEventDataMessageVariant4InteractiveResponseVariant2",
     "___MessagePollReceivedWebhookEventDataMessageVariant4InteractiveResponseVariant3",
+    "___MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant4Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant5Product",
+    "___MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant5Referral",
     "___MessagePollReceivedWebhookEventDataMessageVariant6Order",
+    "___MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant6Referral",
+    "___MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessage",
     "___MessagePollReceivedWebhookEventDataMessageVariant7Referral",
+    "___MessagePollWebhookEventDataMessageVariant1QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant1Referral",
+    "___MessagePollWebhookEventDataMessageVariant2QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant2Referral",
     "___MessagePollWebhookEventDataMessageVariant3Interactive",
     "___MessagePollWebhookEventDataMessageVariant3InteractiveVariant1",
     "___MessagePollWebhookEventDataMessageVariant3InteractiveVariant2",
     "___MessagePollWebhookEventDataMessageVariant3InteractiveVariant3",
     "___MessagePollWebhookEventDataMessageVariant3InteractiveVariant4",
+    "___MessagePollWebhookEventDataMessageVariant3QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant3Referral",
     "___MessagePollWebhookEventDataMessageVariant4InteractiveResponse",
     "___MessagePollWebhookEventDataMessageVariant4InteractiveResponseVariant1",
     "___MessagePollWebhookEventDataMessageVariant4InteractiveResponseVariant2",
     "___MessagePollWebhookEventDataMessageVariant4InteractiveResponseVariant3",
+    "___MessagePollWebhookEventDataMessageVariant4QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant4Referral",
     "___MessagePollWebhookEventDataMessageVariant5Product",
+    "___MessagePollWebhookEventDataMessageVariant5QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant5Referral",
     "___MessagePollWebhookEventDataMessageVariant6Order",
+    "___MessagePollWebhookEventDataMessageVariant6QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant6Referral",
+    "___MessagePollWebhookEventDataMessageVariant7QuotedMessage",
     "___MessagePollWebhookEventDataMessageVariant7Referral",
     "___MessageReferralReceivedWebhookEventDataMessageReferral",
     "___MessageReferralUpdatedWebhookEventDataMessageReferral",
@@ -19214,31 +23606,70 @@ __all__ = [
     "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2Attachment",
     "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3Attachment",
     "___MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4Attachment",
+    "___QuotedMessageWebhookEventVariant1DataMessageQuotedMessage",
+    "___QuotedMessageWebhookEventVariant2DataMessageQuotedMessage",
+    "___TikTokSharedPostReceivedWebhookEventDataMessageSharedPost",
     "____MessageCommerceHistoryWebhookEventDataMessageVariant1ProductPrice",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageCommerceHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions",
     "____MessageCommerceHistoryWebhookEventDataMessageVariant2OrderTotal",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageCommerceHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageCommerceHistoryWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageCommerceHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant1ProductPrice",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant5OrderTotal",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageCommerceReceivedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageCommerceReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant1ProductPrice",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant5OrderTotal",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageCommerceUpdatedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageCommerceUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions",
     "____MessageCommerceWebhookEventDataMessageVariant1ProductPrice",
+    "____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageCommerceWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageCommerceWebhookEventDataMessageVariant1ReferralProviderExtensions",
     "____MessageCommerceWebhookEventDataMessageVariant2OrderTotal",
+    "____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageCommerceWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageCommerceWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageCommerceWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageCommerceWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1Header",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant1",
@@ -19260,12 +23691,22 @@ __all__ = [
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant3ProductPrice",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant4OrderTotal",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageInteractiveHistoryWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageInteractiveHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions",
     "____MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant2AttachmentMetadata",
     "____MessageInteractiveMessageVariant1InteractiveVariant1HeaderVariant3AttachmentMetadata",
@@ -19279,6 +23720,8 @@ __all__ = [
     "____MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant2AttachmentMetadata",
     "____MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant3AttachmentMetadata",
     "____MessageInteractiveMessageVariant1InteractiveVariant4HeaderVariant4AttachmentMetadata",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant10QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant10ReferralProviderExtensions",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1Header",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant1",
@@ -19300,15 +23743,35 @@ __all__ = [
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant7QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant7ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant8QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant8ReferralProviderExtensions",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageConversation",
+    "____MessageInteractiveReceivedWebhookEventDataMessageVariant9QuotedMessageSender",
     "____MessageInteractiveReceivedWebhookEventDataMessageVariant9ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant10QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant10ReferralProviderExtensions",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1Header",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant1",
@@ -19330,14 +23793,32 @@ __all__ = [
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant7QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant7ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant8QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant8ReferralProviderExtensions",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageConversation",
+    "____MessageInteractiveUpdatedWebhookEventDataMessageVariant9QuotedMessageSender",
     "____MessageInteractiveUpdatedWebhookEventDataMessageVariant9ReferralProviderExtensions",
     "____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1Header",
     "____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant1HeaderVariant1",
@@ -19359,13 +23840,25 @@ __all__ = [
     "____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant2",
     "____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant3",
     "____MessageInteractiveWebhookEventDataMessageVariant1InteractiveVariant4HeaderVariant4",
+    "____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageInteractiveWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageInteractiveWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageInteractiveWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageInteractiveWebhookEventDataMessageVariant2ReferralProviderExtensions",
     "____MessageInteractiveWebhookEventDataMessageVariant3ProductPrice",
+    "____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageInteractiveWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageInteractiveWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageInteractiveWebhookEventDataMessageVariant4OrderTotal",
+    "____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageInteractiveWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageInteractiveWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageInteractiveWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageInteractiveWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1Header",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant1",
@@ -19387,12 +23880,22 @@ __all__ = [
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4ProductPrice",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5OrderTotal",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageLinkPreviewHistoryWebhookEventDataMessageVariant6ReferralProviderExtensions",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewDescription",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewDescriptionVariant1",
@@ -19402,11 +23905,23 @@ __all__ = [
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewTitleVariant1",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewTitleVariant2",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1LinkPreviewUrl",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageLinkPreviewReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant10ReferralProviderExtensions",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant11ReferralProviderExtensions",
@@ -19419,15 +23934,29 @@ __all__ = [
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewTitleVariant1",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewTitleVariant2",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1LinkPreviewUrl",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant4ReferralProviderExtensions",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant6ReferralProviderExtensions",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant7ReferralProviderExtensions",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant8ReferralProviderExtensions",
     "____MessageLinkPreviewUpdatedWebhookEventDataMessageVariant9ReferralProviderExtensions",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant1ReferralProviderExtensions",
     "____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1Header",
     "____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant1HeaderVariant1",
@@ -19449,14 +23978,28 @@ __all__ = [
     "____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant2",
     "____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant3",
     "____MessageLinkPreviewWebhookEventDataMessageVariant2InteractiveVariant4HeaderVariant4",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant2ReferralProviderExtensions",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant3ReferralProviderExtensions",
     "____MessageLinkPreviewWebhookEventDataMessageVariant4ProductPrice",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessageLinkPreviewWebhookEventDataMessageVariant5OrderTotal",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant5ReferralProviderExtensions",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessageLinkPreviewWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessageLinkPreviewWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant2ReferralProviderExtensions",
     "____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1Header",
     "____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant1",
@@ -19478,14 +24021,28 @@ __all__ = [
     "____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2",
     "____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3",
     "____MessagePollHistoryWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4",
+    "____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessagePollHistoryWebhookEventDataMessageVariant5ProductPrice",
+    "____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant5ReferralProviderExtensions",
     "____MessagePollHistoryWebhookEventDataMessageVariant6OrderTotal",
+    "____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageConversation",
+    "____MessagePollHistoryWebhookEventDataMessageVariant7QuotedMessageSender",
     "____MessagePollHistoryWebhookEventDataMessageVariant7ReferralProviderExtensions",
+    "____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant2ReferralProviderExtensions",
     "____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1Header",
     "____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant1",
@@ -19507,14 +24064,28 @@ __all__ = [
     "____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2",
     "____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3",
     "____MessagePollReceivedWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4",
+    "____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessagePollReceivedWebhookEventDataMessageVariant5ProductPrice",
+    "____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant5ReferralProviderExtensions",
     "____MessagePollReceivedWebhookEventDataMessageVariant6OrderTotal",
+    "____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageConversation",
+    "____MessagePollReceivedWebhookEventDataMessageVariant7QuotedMessageSender",
     "____MessagePollReceivedWebhookEventDataMessageVariant7ReferralProviderExtensions",
+    "____MessagePollWebhookEventDataMessageVariant1QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant1QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant1ReferralProviderExtensions",
+    "____MessagePollWebhookEventDataMessageVariant2QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant2QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant2ReferralProviderExtensions",
     "____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1Header",
     "____MessagePollWebhookEventDataMessageVariant3InteractiveVariant1HeaderVariant1",
@@ -19536,12 +24107,22 @@ __all__ = [
     "____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant2",
     "____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant3",
     "____MessagePollWebhookEventDataMessageVariant3InteractiveVariant4HeaderVariant4",
+    "____MessagePollWebhookEventDataMessageVariant3QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant3QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant3ReferralProviderExtensions",
+    "____MessagePollWebhookEventDataMessageVariant4QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant4QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant4ReferralProviderExtensions",
     "____MessagePollWebhookEventDataMessageVariant5ProductPrice",
+    "____MessagePollWebhookEventDataMessageVariant5QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant5QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant5ReferralProviderExtensions",
     "____MessagePollWebhookEventDataMessageVariant6OrderTotal",
+    "____MessagePollWebhookEventDataMessageVariant6QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant6QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant6ReferralProviderExtensions",
+    "____MessagePollWebhookEventDataMessageVariant7QuotedMessageConversation",
+    "____MessagePollWebhookEventDataMessageVariant7QuotedMessageSender",
     "____MessagePollWebhookEventDataMessageVariant7ReferralProviderExtensions",
     "____MessageReferralReceivedWebhookEventDataMessageReferralProviderExtensions",
     "____MessageReferralUpdatedWebhookEventDataMessageReferralProviderExtensions",
@@ -19581,6 +24162,10 @@ __all__ = [
     "____MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant2AttachmentMetadata",
     "____MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant3AttachmentMetadata",
     "____MessageWithOptionalPollVariant3InteractiveVariant4HeaderVariant4AttachmentMetadata",
+    "____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageConversation",
+    "____QuotedMessageWebhookEventVariant1DataMessageQuotedMessageSender",
+    "____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageConversation",
+    "____QuotedMessageWebhookEventVariant2DataMessageQuotedMessageSender",
     "_____MessageCommerceHistoryWebhookEventDataMessageVariant1ReferralProviderExtensionsWhatsapp",
     "_____MessageCommerceHistoryWebhookEventDataMessageVariant2ReferralProviderExtensionsWhatsapp",
     "_____MessageCommerceHistoryWebhookEventDataMessageVariant3ReferralProviderExtensionsWhatsapp",
@@ -19950,6 +24535,10 @@ __all__ = [
     "DeleteAccountQuery",
     "DeleteAccountRequestBody",
     "DeleteAccountResponse",
+    "DeleteConversationPath",
+    "DeleteConversationQuery",
+    "DeleteConversationRequestBody",
+    "DeleteConversationResponse",
     "DeleteConversationLabelPath",
     "DeleteConversationLabelQuery",
     "DeleteConversationLabelRequestBody",
@@ -20182,6 +24771,10 @@ __all__ = [
     "UpdateAccountQuery",
     "UpdateAccountRequestBody",
     "UpdateAccountResponse",
+    "UpdateAccountProfilePath",
+    "UpdateAccountProfileQuery",
+    "UpdateAccountProfileRequestBody",
+    "UpdateAccountProfileResponse",
     "UpdateApiKeyStatusPath",
     "UpdateApiKeyStatusQuery",
     "UpdateApiKeyStatusRequestBody",

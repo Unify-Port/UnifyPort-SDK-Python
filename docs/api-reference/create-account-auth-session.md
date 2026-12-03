@@ -37,7 +37,7 @@ Authentication headers are not operation inputs; `X-Api-Key` comes only from cli
 
 - Required: `no`
 - Python model: `CreateAccountAuthSessionRequestBody`
-- Contract schema: `None`
+- Contract schema: `dict[str, JsonValue]`
 
 ## Success response
 

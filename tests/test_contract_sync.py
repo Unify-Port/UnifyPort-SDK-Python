@@ -52,7 +52,7 @@ async def test_all_http_methods_and_paths_in_sync_and_async_clients() -> None:
     ) as asynchronous:
         for operation in OPERATIONS.values():
             await getattr(asynchronous, operation.python_method)(**operation_arguments(operation))
-    assert len(requests) == 156
+    assert len(requests) == 2 * len(OPERATIONS)
     for index, operation in enumerate([*OPERATIONS.values(), *OPERATIONS.values()]):
         path = operation.path
         for parameter in operation.path_params:
@@ -85,6 +85,37 @@ def test_optional_numeric_error_code_is_filtered_independently(numeric: object) 
     assert captured.value.code == "BAD_REQUEST"
     assert captured.value.request_id == "req_example"
     assert "secret=value" not in str(captured.value)
+
+
+def test_profile_partial_result_and_optional_auth_body() -> None:
+    # 回调地址可选，且 207 中每个字段的结果可不同。
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path.endswith("/profile"):
+            return httpx.Response(
+                207, json={"data": {"display_name": "rejected", "avatar_url": "confirmed"}}
+            )
+        return httpx.Response(201, json={"data": {}})
+
+    with UnifyPortDeviceClient(
+        base_url="https://device.example.com",
+        api_key="test-key",
+        transport=httpx.MockTransport(respond),
+    ) as client:
+        result = client.update_account_profile(
+            account_id="acc_example",
+            body={"display_name": "Example", "avatar_url": "https://example.com/a.png"},
+        )
+        assert result.status == 207
+        assert result.data["data"] == {"display_name": "rejected", "avatar_url": "confirmed"}
+        client.create_account_auth_session(account_id="acc_example")
+        client.create_account_auth_session(
+            account_id="acc_example", body={"redirect_url": "https://example.com/done"}
+        )
+    assert requests[1].content == b""
+    assert json.loads(requests[2].content) == {"redirect_url": "https://example.com/done"}
 
 
 def test_delete_accepted_and_no_content_remain_distinct() -> None:
@@ -143,8 +174,8 @@ def test_all_public_webhook_examples_have_static_type_cases() -> None:
     cases = json.loads((ROOT / "tests/fixtures/webhook-examples.json").read_text())
     module = ast.parse((ROOT / "pyright_tests/webhook_examples.py").read_text())
     declarations = [node for node in module.body if isinstance(node, ast.AnnAssign)]
-    assert len(cases) == len(declarations) == 57
-    assert len({case["schema"] for case in cases}) == 29
+    assert len(cases) == len(declarations) == 67
+    assert len({case["schema"] for case in cases}) == 33
     for case, declaration in zip(cases, declarations, strict=True):
         assert isinstance(declaration.annotation, ast.Attribute)
         assert declaration.annotation.attr == case["schema"]

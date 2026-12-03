@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "nodeSdk": {
     "package": "@unifyport/sdk-node",
-    "version": "0.4.0",
+    "version": "0.6.0",
     "repository": "https://github.com/Unify-Port/UnifyPort-SDK-Nodejs.git",
-    "commit": "ce60499d7169c860ed3f64a686e04bff44316f35",
+    "commit": "e63d3345ec530329ef368e833bc55d0c9e7385f9",
     "baselineKind": "approved-source",
-    "ref": "ce60499d7169c860ed3f64a686e04bff44316f35"
+    "ref": "e63d3345ec530329ef368e833bc55d0c9e7385f9"
   },
-  "contractSha256": "8190a34dc8ed60476f79e00b37d9dea418082886724ee6d64efa389f440adffc",
-  "operationCount": 78,
-  "schemaCount": 225,
+  "contractSha256": "58fa939f26be37b12eaf34b8772bfc66c90a9bfcf7bdd568b9d286f9d24d8afb",
+  "operationCount": 80,
+  "schemaCount": 245,
   "policyCounts": {
     "retryable": 19,
-    "destructive": 8,
-    "secretInput": 9,
+    "destructive": 9,
+    "secretInput": 10,
     "secretOutput": 16,
     "mcpEligible": 4,
     "pythonMcpExposed": 0
@@ -257,7 +257,11 @@
           "schema": "str"
         }
       ],
-      "requestBody": null,
+      "requestBody": {
+        "required": false,
+        "schema": "dict[str, JsonValue]",
+        "pythonModel": "CreateAccountAuthSessionRequestBody"
+      },
       "responseSchema": "CreateAccountAuthSessionResponse",
       "responseContractType": "ResponseEnvelope[ProviderAuthSession]"
     },
@@ -525,6 +529,47 @@
       "requestBody": null,
       "responseSchema": "DeleteAccountResponse",
       "responseContractType": "ResponseEnvelope[AccountOperation] | None"
+    },
+    "deleteConversation": {
+      "operationId": "deleteConversation",
+      "pythonMethod": "delete_conversation",
+      "method": "POST",
+      "path": "/v1/accounts/{account_id}/conversations/delete",
+      "tag": "Conversations",
+      "summary": "删除会话",
+      "authRequired": true,
+      "mutability": "destructive",
+      "retryable": false,
+      "destructive": true,
+      "secretInput": false,
+      "secretOutput": false,
+      "nodeMcpExposure": "never",
+      "mcpEligible": false,
+      "pythonMcpExposure": "never",
+      "pathParameters": [
+        {
+          "name": "account_id",
+          "pythonName": "account_id",
+          "required": true,
+          "schema": "str"
+        }
+      ],
+      "queryParameters": [],
+      "headerParameters": [
+        {
+          "name": "X-Request-Id",
+          "pythonName": "x_request_id",
+          "required": false,
+          "schema": "str"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "schema": "dict[str, JsonValue]",
+        "pythonModel": "DeleteConversationRequestBody"
+      },
+      "responseSchema": "DeleteConversationResponse",
+      "responseContractType": "ResponseEnvelope[OkData]"
     },
     "deleteConversationLabel": {
       "operationId": "deleteConversationLabel",
@@ -2941,6 +2986,47 @@
       "responseSchema": "UpdateAccountResponse",
       "responseContractType": "ResponseEnvelope[Account]"
     },
+    "updateAccountProfile": {
+      "operationId": "updateAccountProfile",
+      "pythonMethod": "update_account_profile",
+      "method": "PATCH",
+      "path": "/v1/accounts/{account_id}/profile",
+      "tag": "Accounts",
+      "summary": "修改渠道账号本人资料",
+      "authRequired": true,
+      "mutability": "write",
+      "retryable": false,
+      "destructive": false,
+      "secretInput": true,
+      "secretOutput": false,
+      "nodeMcpExposure": "never",
+      "mcpEligible": false,
+      "pythonMcpExposure": "never",
+      "pathParameters": [
+        {
+          "name": "account_id",
+          "pythonName": "account_id",
+          "required": true,
+          "schema": "str"
+        }
+      ],
+      "queryParameters": [],
+      "headerParameters": [
+        {
+          "name": "X-Request-Id",
+          "pythonName": "x_request_id",
+          "required": false,
+          "schema": "str"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "schema": "AccountProfileUpdateRequest",
+        "pythonModel": "UpdateAccountProfileRequestBody"
+      },
+      "responseSchema": "UpdateAccountProfileResponse",
+      "responseContractType": "ResponseEnvelope[AccountProfileUpdateResult] | ResponseEnvelope[AccountProfileFieldResults]"
+    },
     "updateApiKeyStatus": {
       "operationId": "updateApiKeyStatus",
       "pythonMethod": "update_api_key_status",
@@ -3268,6 +3354,26 @@
       "kind": "object",
       "dependentRequired": {}
     },
+    "AccountProfileFieldResults": {
+      "pythonModel": "AccountProfileFieldResults",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "AccountProfileFieldStatus": {
+      "pythonModel": "AccountProfileFieldStatus",
+      "kind": "enum",
+      "dependentRequired": {}
+    },
+    "AccountProfileUpdateRequest": {
+      "pythonModel": "AccountProfileUpdateRequest",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "AccountProfileUpdateResult": {
+      "pythonModel": "AccountProfileUpdateResult",
+      "kind": "unknown",
+      "dependentRequired": {}
+    },
     "AccountProfileUpdatedWebhookEvent": {
       "pythonModel": "AccountProfileUpdatedWebhookEvent",
       "kind": "object",
@@ -3470,8 +3576,12 @@
     },
     "ConversationHistoryMessage": {
       "pythonModel": "ConversationHistoryMessage",
-      "kind": "object",
-      "dependentRequired": {}
+      "kind": "allOf",
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "ConversationHistoryRequest": {
       "pythonModel": "ConversationHistoryRequest",
@@ -3485,7 +3595,7 @@
     },
     "ConversationHistoryWebhookEvent": {
       "pythonModel": "ConversationHistoryWebhookEvent",
-      "kind": "object",
+      "kind": "allOf",
       "dependentRequired": {}
     },
     "ConversationIdRequest": {
@@ -3678,6 +3788,11 @@
       "kind": "object",
       "dependentRequired": {}
     },
+    "GroupInviteMessagePayload": {
+      "pythonModel": "GroupInviteMessagePayload",
+      "kind": "object",
+      "dependentRequired": {}
+    },
     "GroupJoinApprovalModeRequest": {
       "pythonModel": "GroupJoinApprovalModeRequest",
       "kind": "object",
@@ -3746,7 +3861,11 @@
     "MessageCommerce": {
       "pythonModel": "MessageCommerce",
       "kind": "allOf",
-      "dependentRequired": {}
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "MessageCommerceHTTPURL": {
       "pythonModel": "MessageCommerceHTTPURL",
@@ -3836,7 +3955,11 @@
     "MessageInteractiveMessage": {
       "pythonModel": "MessageInteractiveMessage",
       "kind": "allOf",
-      "dependentRequired": {}
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "MessageInteractiveReceivedWebhookEvent": {
       "pythonModel": "MessageInteractiveReceivedWebhookEvent",
@@ -3876,7 +3999,11 @@
     "MessageLinkPreviewMessage": {
       "pythonModel": "MessageLinkPreviewMessage",
       "kind": "allOf",
-      "dependentRequired": {}
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "MessageLinkPreviewReceivedWebhookEvent": {
       "pythonModel": "MessageLinkPreviewReceivedWebhookEvent",
@@ -3928,6 +4055,16 @@
       "kind": "allOf",
       "dependentRequired": {}
     },
+    "MessagePayment": {
+      "pythonModel": "MessagePayment",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "MessagePaymentReceivedWebhookEvent": {
+      "pythonModel": "MessagePaymentReceivedWebhookEvent",
+      "kind": "allOf",
+      "dependentRequired": {}
+    },
     "MessagePinChange": {
       "pythonModel": "MessagePinChange",
       "kind": "object",
@@ -3970,8 +4107,12 @@
     },
     "MessagePollMessage": {
       "pythonModel": "MessagePollMessage",
-      "kind": "object",
-      "dependentRequired": {}
+      "kind": "allOf",
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "MessagePollOption": {
       "pythonModel": "MessagePollOption",
@@ -4088,10 +4229,23 @@
       "kind": "unknown",
       "dependentRequired": {}
     },
+    "MessageWithOptionalQuotedMessage": {
+      "pythonModel": "MessageWithOptionalQuotedMessage",
+      "kind": "object",
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
+    },
     "MessageWithOptionalReferral": {
       "pythonModel": "MessageWithOptionalReferral",
-      "kind": "object",
-      "dependentRequired": {}
+      "kind": "allOf",
+      "dependentRequired": {
+        "quoted_message": [
+          "reply_to_message_id"
+        ]
+      }
     },
     "OkData": {
       "pythonModel": "OkData",
@@ -4100,6 +4254,11 @@
     },
     "PasskeyResponseRequest": {
       "pythonModel": "PasskeyResponseRequest",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "PaymentCardMessage": {
+      "pythonModel": "PaymentCardMessage",
       "kind": "object",
       "dependentRequired": {}
     },
@@ -4198,6 +4357,36 @@
       "kind": "object",
       "dependentRequired": {}
     },
+    "QuotedMessage": {
+      "pythonModel": "QuotedMessage",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "QuotedMessageAttachment": {
+      "pythonModel": "QuotedMessageAttachment",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "QuotedMessageConversation": {
+      "pythonModel": "QuotedMessageConversation",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "QuotedMessageDimensions": {
+      "pythonModel": "QuotedMessageDimensions",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "QuotedMessageSender": {
+      "pythonModel": "QuotedMessageSender",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "QuotedMessageWebhookEvent": {
+      "pythonModel": "QuotedMessageWebhookEvent",
+      "kind": "allOf",
+      "dependentRequired": {}
+    },
     "ReceivedContactCard": {
       "pythonModel": "ReceivedContactCard",
       "kind": "object",
@@ -4265,7 +4454,7 @@
     },
     "SessionImportRequest": {
       "pythonModel": "SessionImportRequest",
-      "kind": "object",
+      "kind": "allOf",
       "dependentRequired": {}
     },
     "StandardEventType": {
@@ -4286,6 +4475,26 @@
     "TextMessagePayload": {
       "pythonModel": "TextMessagePayload",
       "kind": "object",
+      "dependentRequired": {}
+    },
+    "TikTokSessionCookie": {
+      "pythonModel": "TikTokSessionCookie",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "TikTokSessionImportParams": {
+      "pythonModel": "TikTokSessionImportParams",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "TikTokSharedPostMessage": {
+      "pythonModel": "TikTokSharedPostMessage",
+      "kind": "object",
+      "dependentRequired": {}
+    },
+    "TikTokSharedPostReceivedWebhookEvent": {
+      "pythonModel": "TikTokSharedPostReceivedWebhookEvent",
+      "kind": "allOf",
       "dependentRequired": {}
     },
     "WebhookEndpoint": {
@@ -4311,6 +4520,11 @@
     "WhatsAppDeviceID": {
       "pythonModel": "WhatsAppDeviceID",
       "kind": "integer",
+      "dependentRequired": {}
+    },
+    "WhatsAppGroupMentionAllWebhookEvent": {
+      "pythonModel": "WhatsAppGroupMentionAllWebhookEvent",
+      "kind": "object",
       "dependentRequired": {}
     },
     "WhatsAppMessageDeviceSender": {

@@ -21,6 +21,7 @@ Every public operation maps to one static snake_case Python method.
 | [`create_webhook_endpoint`](create-webhook-endpoint.md) | `createWebhookEndpoint` | `POST /v1/webhook-endpoints` |
 | [`deactivate_webhook_endpoint`](deactivate-webhook-endpoint.md) | `deactivateWebhookEndpoint` | `POST /v1/webhook-endpoints/{endpoint_id}/deactivate` |
 | [`delete_account`](delete-account.md) | `deleteAccount` | `DELETE /v1/accounts/{account_id}` |
+| [`delete_conversation`](delete-conversation.md) | `deleteConversation` | `POST /v1/accounts/{account_id}/conversations/delete` |
 | [`delete_conversation_label`](delete-conversation-label.md) | `deleteConversationLabel` | `POST /v1/accounts/{account_id}/conversations/labels/delete` |
 | [`delete_webhook_endpoint`](delete-webhook-endpoint.md) | `deleteWebhookEndpoint` | `DELETE /v1/webhook-endpoints/{endpoint_id}` |
 | [`edit_message`](edit-message.md) | `editMessage` | `POST /v1/messages/edit` |
@@ -79,6 +80,7 @@ Every public operation maps to one static snake_case Python method.
 | [`unmute_conversation`](unmute-conversation.md) | `unmuteConversation` | `POST /v1/accounts/{account_id}/conversations/unmute` |
 | [`unpin_conversation`](unpin-conversation.md) | `unpinConversation` | `POST /v1/accounts/{account_id}/conversations/unpin` |
 | [`update_account`](update-account.md) | `updateAccount` | `PATCH /v1/accounts/{account_id}` |
+| [`update_account_profile`](update-account-profile.md) | `updateAccountProfile` | `PATCH /v1/accounts/{account_id}/profile` |
 | [`update_api_key_status`](update-api-key-status.md) | `updateApiKeyStatus` | `PATCH /v1/api-keys/{key_id}` |
 | [`update_group_info`](update-group-info.md) | `updateGroupInfo` | `POST /v1/accounts/{account_id}/groups/update-info` |
 | [`update_group_join_requests`](update-group-join-requests.md) | `updateGroupJoinRequests` | `POST /v1/accounts/{account_id}/groups/join-requests/update` |
