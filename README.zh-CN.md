@@ -8,10 +8,10 @@
 contract 生成，当前对齐已批准的公开 Node 源码 `e63d334`：80 个 operation、245 个 component schema，
 以及相同的 retry 和 secret 分类。
 
-Python distribution 名为 `unifyport-sdk`，import package 为 `unifyport`。本次准备源码版本 `0.3.0`，尚未发布；仅有 Git tag 或本地 build 不能证明该版本已进入 PyPI。
+Python distribution 名为 `unifyport-sdk`，import package 为 `unifyport`。
 
 
-当前准备的 SDK 版本为 `0.3.0`，尚未发布。详见[发布说明](docs/zh-CN/release-notes.md)和[迁移指南](docs/zh-CN/migration.md)。
+SDK `0.3.0` 已发布到 [PyPI](https://pypi.org/project/unifyport-sdk/0.3.0/)。详见[发布说明](docs/zh-CN/release-notes.md)和[迁移指南](docs/zh-CN/migration.md)。
 
 ## 环境要求
 
@@ -138,6 +138,6 @@ SDK source 使用
 [MIT License](https://github.com/Unify-Port/UnifyPort-SDK-Python/blob/main/LICENSE)。Device API contract
 描述服务接口，并保留自身 license metadata。
 
-当前同步基线是已批准的 Node 源码 `e63d334`，不代表 npm 已发布同等能力。本轮未发布任何包。详见 [本次契约更新](docs/zh-CN/contract-update.md)。
+当前同步基线是已批准的 Node 源码 `e63d334`，不代表 npm 已发布同等能力。详见 [本次契约更新](docs/zh-CN/contract-update.md)。
 
 [Facebook 渠道支持](docs/zh-CN/facebook.md)说明 session 授权、消息能力和标准回调。
