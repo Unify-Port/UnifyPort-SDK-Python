@@ -3,7 +3,9 @@
 [English](release-notes.md) | [简体中文](zh-CN/release-notes.md)
 
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-03)
+
+Published on [PyPI](https://pypi.org/project/unifyport-sdk/0.3.0/).
 
 This version adds `update_account_profile` for online WhatsApp Protocol accounts and `delete_conversation` for WhatsApp. On HTTP 207 inspect both profile field outcomes. An acknowledged deletion is confirmed separately by the device event. Verify an uncertain write before repeating it.
 
