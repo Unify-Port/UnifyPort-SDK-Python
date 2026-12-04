@@ -8,10 +8,10 @@ Type-safe sync and async Python clients for the public UnifyPort Device API. The
 the approved public OpenAPI contract at Node source `e63d334`: 80 operations,
 245 component schemas, and the same retry and secret-handling classifications.
 
-The Python package is `unifyport-sdk`; the import package is `unifyport`. The prepared source version is `0.3.0` and is not yet published. A Git tag or local build alone does not prove that a version reached PyPI.
+The Python package is `unifyport-sdk`; the import package is `unifyport`.
 
 
-Prepared SDK version: `0.3.0` (unreleased). See [release notes](docs/release-notes.md) and the [migration guide](docs/migration.md).
+SDK `0.3.0` is available on [PyPI](https://pypi.org/project/unifyport-sdk/0.3.0/). See [release notes](docs/release-notes.md) and the [migration guide](docs/migration.md).
 
 ## Requirements
 
@@ -140,6 +140,6 @@ The SDK source is available under the
 [MIT License](https://github.com/Unify-Port/UnifyPort-SDK-Python/blob/main/LICENSE). The Device API
 contract describes the service interface and retains its own license metadata.
 
-The synchronization baseline is approved Node source `e63d334`, not a claim that npm has released these capabilities. No package is published by this update. See [Contract update](docs/contract-update.md).
+The synchronization baseline is approved Node source `e63d334`, not a claim that npm has released these capabilities. See [Contract update](docs/contract-update.md).
 
 [Facebook channel support](docs/facebook.md) covers session authorization, supported messages and standard callbacks.
